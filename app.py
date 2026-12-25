@@ -12,6 +12,8 @@ app=FastAPI(docs_url=None,redoc_url=None,openapi_url=None)
 page=Path(__file__).with_name("index.html").read_text(encoding='utf8')
 enabled=bool(os.getenv('REPAIRFLOW_MODEL') and os.getenv('REPAIRFLOW_AI_URL') and os.getenv('REPAIRFLOW_KEY'))
 
+from authentication import install
+install(app)
 @app.get('/')
 def homepage():
     return HTMLResponse(page.replace('const hosted=false,cloud=false','const hosted=true,cloud='+json.dumps(enabled)),
@@ -40,3 +42,4 @@ async def endpoint(action:str,request:Request):
         return JSONResponse({'error':str(exc)[:240]},400)
     except Exception:
         return JSONResponse({'error':'Check your inputs, file or public repository and try again.'},400)
+

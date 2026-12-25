@@ -74,18 +74,11 @@ class RepairTests(unittest.TestCase):
         self.assertIn('ticket',projects.scan(b.getvalue())[0]['label'])
 
     def test_web(self):
-        server=app.ThreadingHTTPServer(('127.0.0.1',0),app.Handler)
-        url='http://127.0.0.1:'+str(server.server_port)
-        threading.Thread(target=server.serve_forever,daemon=True).start()
-        def call(path):
-            req=urllib.request.Request(url+path,json.dumps(sample).encode(),{'Origin':url,'Content-Type':'application/json'})
-            with urllib.request.urlopen(req) as r:return json.load(r)
-        try:
-            with tempfile.TemporaryDirectory() as tmp,patch.object(app,'ROOT',Path(tmp)),patch.object(app,'URL',url):
-                self.assertIn('>=',call('/run')['patch'])
-                self.assertEqual(len(call('/history')),1)
-                call('/clear')
-                self.assertEqual(call('/history'),[])
-        finally:
-            server.shutdown()
-            server.server_close()
+        from fastapi.testclient import TestClient
+        from app import app as application
+        client = TestClient(application)
+        for path in ('/run', '/archive', '/github', '/history', '/clear', '/ollama', '/app.py', '/.git/config'):
+            for method in ('get', 'post'):
+                with self.subTest(path=path, method=method):
+                    self.assertEqual(getattr(client, method)(path).status_code, 503)
+        self.assertEqual(client.get('/health').status_code, 200)

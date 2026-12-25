@@ -152,6 +152,10 @@ def ask(prompt,model):
 
 
 def process(d):
+    from languages import process as multilingual
+    return multilingual(d, process_python)
+
+def process_python(d):
     fn=parse(d['code'])
     spec=d.get('spec','')[:2000]
     model=d.get('model','qwen2.5-coder:1.5b')

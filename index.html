@@ -8,18 +8,11 @@
 </style><div id="login">
 <div class="access">
 <div class="brand"><svg viewBox="0 0 36 36" width="36" height="36"><rect width="36" height="36" rx="10" fill="#6146ed"/><path stroke="white" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.2" fill="none" d="M14 11l-7 7 7 7m8-14 7 7-7 7M20 8l-4 20"/></svg>RepairFlow <span>AI</span></div>
-<form id="auth">
-<h1 id="title">Welcome back</h1>
-<p id="subtitle">Sign in to your workspace on this device.</p>
-<label for="user">Workspace username</label><input id="user" placeholder="Your username" autocomplete="username" required maxlength="40">
-<label for="pass">Password</label><input id="pass" type="password" autocomplete="current-password" placeholder="Enter your password" required minlength="8" maxlength="128">
-<p id="authError" role="alert"></p>
-<button id="submitAuth" class="primary">Sign in →</button>
-<div class="switch"><span id="switchText">New to RepairFlow?</span> <button id="swap" type="button">Create account</button></div>
-<div class="or">or</div>
-<button type="button" id="guest">Continue as guest</button>
-<small>Accounts and encrypted run history stay in this browser. Guest sessions are temporary.</small>
-</form></div>
+<form id="auth"><h1>Welcome back</h1><p>Sign in to RepairFlow AI.</p>
+<p id="authError" role="alert">Checking account providers...</p>
+<p><a id="googleLogin" hidden href="/auth/login/google">Continue with Google</a></p>
+<p><a id="microsoftLogin" hidden href="/auth/login/microsoft">Continue with Microsoft</a></p>
+<small>Code stays in this session. Account setup is required before processing.</small></form></div>
 <div class="art">
 <div class="mesh"></div>
 <div class="illustration">
@@ -35,7 +28,7 @@
 <details><summary>Import a public GitHub project or ZIP</summary><p>Use sample projects only. Files are processed on the server. Select one supported function from an archive under 4 MB.</p><input id="repo" placeholder="owner/repository"><input id="ref" value="main" size="9"><button onclick="project()">Load GitHub</button> or <input type="file" accept=".zip" id="zip"><input id="search" placeholder="Search functions by task, file or name" hidden><p id="msg"></p><select id="pick" hidden style="max-width:100%"></select></details>
 <section><article><div class="row"><h2>Source function</h2><button onclick="$('file').click()">Import .py</button><input type="file" id="file" accept=".py" hidden></div>
 <label for="spec">Expected behavior</label><textarea id="spec" rows="2"></textarea>
-<label for="code">Python</label><textarea id="code" spellcheck="false" rows="6"></textarea>
+<label for="code">Python</label><label for="language">Language</label><select id="language"><option value="python">Python</option><option value="java">Java</option><option value="javascript">JavaScript</option></select><p>Java and JavaScript support one named scalar function, braced if/else, comparisons and scalar returns. Rule repair only. No loops, calls or arithmetic.</p><textarea id="code" spellcheck="false" rows="6"></textarea>
 <label for="mode">Repair method</label><select id="mode"><option value="rules">Rule search · baseline</option><option value="ollama">Ollama · local AI</option></select>
 <small id="aiState"></small><button id="connect">Connect AI</button> <button id="generate" disabled>Draft with AI</button>
 <p id="modelHint"></p><input id="model" value="qwen2.5-coder:1.5b" hidden>
@@ -49,52 +42,14 @@
 const hosted=false,cloud=false
 const $=id=>document.getElementById(id),val=id=>$(id).value
 
-let vaultKey,accountId,creating=false,log=[]
-const enc=new TextEncoder(),decode=new TextDecoder()
-async function unlock(password,salt){
- let base=await crypto.subtle.importKey('raw',enc.encode(password),'PBKDF2',false,['deriveKey'])
- return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:new Uint8Array(salt),iterations:600000},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
-}
-async function persist(){
- if(!vaultKey)return
- const iv=crypto.getRandomValues(new Uint8Array(12))
- const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},vaultKey,enc.encode(JSON.stringify(log)))
- localStorage.setItem(accountId,JSON.stringify({salt:activeSalt,iv:Array.from(iv),data:Array.from(new Uint8Array(data))}))
-}
-let activeSalt
-function enter(name){
- $('account').textContent=name;$('login').hidden=true;$('auth').reset()
- openWork()
-}
-$('guest').onclick=()=>{vaultKey=null;log=[];enter('Guest')}
-$('swap').onclick=()=>{
- creating=!creating;$('authError').textContent=''
- $('pass').autocomplete=creating?'new-password':'current-password'
- $('title').textContent=creating?'Create account':'Welcome back'
- $('subtitle').textContent=creating?'Choose a new password of at least 8 characters.':'Sign in to your workspace on this device.'
- $('submitAuth').textContent=creating?'Create workspace →':'Sign in →'
- $('switchText').textContent=creating?'Already registered?':'New to RepairFlow?'
- $('swap').textContent=creating?'Sign in':'Create account'
-}
-$('auth').onsubmit=async e=>{
- e.preventDefault()
- const name=val('user').trim()
- if(!name)return
- for(let id of ['submitAuth','swap','guest'])$(id).disabled=true
- try{
- accountId='repairflow.v1.'+name.toLowerCase()
- let stored=JSON.parse(localStorage.getItem(accountId))
- if(creating&&stored){$('authError').textContent='Username already in use on this device.';return}
- if(!creating&&!stored)throw Error()
- activeSalt=stored?stored.salt:Array.from(crypto.getRandomValues(new Uint8Array(16)))
- vaultKey=await unlock(val('pass'),activeSalt)
- log=stored?JSON.parse(decode.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(stored.iv)},vaultKey,new Uint8Array(stored.data)))):[]
- if(!stored)await persist()
- enter(name)
- }catch{vaultKey=null;$('authError').textContent=creating?'Could not create a local account. Check browser storage.':'Check the username and password for this browser.'}
- finally{for(let id of ['submitAuth','swap','guest'])$(id).disabled=false}
-}
-$('logout').onclick=()=>location.reload()
+let vaultKey=null,log=[];
+async function persist(){}
+fetch('/auth/session').then(r=>r.json()).then(s=>{
+ for(const provider of s.providers)$(provider+'Login').hidden=false;
+ $('authError').textContent=s.providers.length?'':'Account provider setup is pending. Processing is disabled.';
+ if(s.authenticated){$('login').hidden=true;$('account').textContent='Signed in';openWork()}
+}).catch(()=>{$('authError').textContent='Sign-in is unavailable. Please retry later.'});
+$('logout').onclick=async()=>{await fetch('/auth/logout',{method:'POST'});log=[];location.reload()};
 let library=[],vectors=[],idf=new Map(),context=[]
 function terms(t){return (t.replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase().match(/[a-z0-9]+/g)||[]).filter(x=>!['true','false','the','return','def','and','else','for'].includes(x))}
 function vector(words){
@@ -312,7 +267,7 @@ let table=element(root,'table',''),head=element(table,'tr','')
 }
 async function execute(action){
  if(busy)return;busy=true;reset();let status=$('status');status.textContent='Working…';$('run').disabled=$('generate').disabled=true
- try{let d={action,code:val('code'),spec:val('spec'),ai:$('mode').selectedIndex===1,model:val('model')}
+ try{let d={action,language:val('language'),code:val('code'),spec:val('spec'),ai:$('mode').selectedIndex===1,model:val('model')}
  if(action!=='generate'){d.preview=action==='preview';d.tests=collect('tests');d.hidden=collect('hiddenCases');if(!d.tests.length)throw Error('Add a visible test first.')}
  
  if(!d.preview&&val('mode')!=='rules'&&!(val('mode')==='browser'?llm:localReady))throw Error('Connect your AI model first, or choose Rule search.')
