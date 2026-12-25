@@ -1,5 +1,23 @@
 # RepairFlow AI
 
+[Open the website](https://repairflow-workbench.vercel.app/) and select **Continue as guest**, or create a browser-local account. The account protects the saved history in that browser using Web Crypto. There is no online identity service, password recovery or cross-device sync. Do not use sensitive inputs. The server checks code and tests without requiring an account.
+
+### Show the project in VS Code
+
+Open RepairFlow.code-workspace in VS Code. Use **Terminal → Run Build Task** (Ctrl+Shift+B) for the local server on port 8787. Use **Terminal → Run Task** for all tests or the benchmark. For interactive debugging install the Microsoft Python and Python Debugger extensions and press F5. Set a breakpoint inside engine.py at process(). Stop the task with Ctrl+C before starting another copy.
+
+| File | What to show |
+|---|---|
+| index.html | Sign-in screen, browser model, retrieval and test editor |
+| app.py | Website API on Vercel |
+| local_server.py | Local website and Ollama connection |
+| projects.py | Reading supported functions from Python files in an archive |
+| engine.py | Restricted interpreter, Ochiai scoring and independent checks |
+| benchmark.py | Ten teaching cases |
+| test_flow.py | Automated tests |
+
+The project search builds TF-IDF vectors in the current tab and retrieves up to two related snippets for Qwen. Only the selected function runs. For a single operator, Qwen can retry after failure and the UI ranks attempts by visible passes then regressions. General edits use a single suggestion. Outputs are proposals, never automatic changes to your source.
+
 A local workbench for finding and fixing functional mistakes in small Python functions. Compare an offline operator search with an optional local language model. Review the original, candidate and withheld checks before downloading a change.
 
 ## Vercel website

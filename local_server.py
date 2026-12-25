@@ -50,7 +50,7 @@ class Handler(BaseHTTPRequestHandler):
                     result={}
                 elif self.path=='/run':result=process(d)
                 else:raise ValueError("Unknown endpoint")
-                if self.path=='/run' and d.get('action')!='generate' and not d.get('preview'):
+                if self.path=='/run' and d.get('action')!='generate' and not d.get('preview') and not d.get('privateSession'):
                     db.execute("INSERT INTO runs(data) VALUES (?)",(json.dumps(dict(input=d,result=result)),))
                     db.execute("DELETE FROM runs WHERE id NOT IN (SELECT id FROM runs ORDER BY id DESC LIMIT 10)")
             self.send(result)

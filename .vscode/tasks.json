@@ -1,0 +1,71 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "RepairFlow: Run website",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "local_server.py",
+        "--open"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "REPAIRFLOW_PORT": "8787"
+        }
+      },
+      "problemMatcher": [],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      }
+    },
+    {
+      "label": "RepairFlow: Run all tests",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-m",
+        "unittest",
+        "-v"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "REPAIRFLOW_PORT": "8787"
+        }
+      },
+      "problemMatcher": [],
+      "group": "test",
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      }
+    },
+    {
+      "label": "RepairFlow: Run benchmark",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "benchmark.py"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "REPAIRFLOW_PORT": "8787"
+        }
+      },
+      "problemMatcher": [],
+      "group": "test",
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      }
+    }
+  ]
+}

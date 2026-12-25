@@ -1,22 +1,38 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>RepairFlow AI · Prototype v1</title>
+<title>RepairFlow AI · Python workspace</title>
 <style>
 *{box-sizing:border-box}body{margin:0;font:15px/1.55 system-ui;color:#192f36;background:#f5f7f7}nav,.row,.right,footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}nav{padding:16px 6%;background:#102932;color:white}nav b{font-size:21px;letter-spacing:-1px}i{color:#70ebbf;font-style:normal}nav span,.tag{padding:4px 10px;font-size:12px;font-weight:650;border-radius:14px;color:#12604c;background:#dcf8ed}nav span{background:#25434b;color:#bcf5e4}main,footer{margin:auto;width:min(1100px,91%)}h1,h2,h3,p{margin:0}h1{font-size:clamp(33px,4.8vw,60px);line-height:1.09;letter-spacing:-.045em;margin:14px 0 20px}h2{font-size:20px;letter-spacing:-.5px}p{color:#52666b;margin:9px 0 15px}small{color:#546a70}a{color:#08735c}button,select,input,textarea{border:1px solid #cddadc;border-radius:9px;padding:9px 12px;font:inherit;color:inherit;background:white;min-width:0}button,select{font-size:14px;font-weight:600;cursor:pointer;color:#17323d}button:hover{border-color:#008168}button:disabled{opacity:.5;cursor:default}.primary{color:white;background:#046c59;border:0;padding:12px 20px}.primary:hover{background:#035546}#intro{min-height:57vh;display:grid;grid-template-columns:1.2fr 1fr;gap:6%;align-items:center;padding:60px 0}#intro p{font-size:18px;margin-bottom:25px}#intro pre{padding:34px 24px;line-height:2.1;font-size:clamp(12px,1.2vw,16px);box-shadow:0 14px 32px #17354717}pre,textarea{width:100%;font:14px/1.65 Consolas,monospace;overflow:auto;resize:vertical}pre,#code{background:#102932;color:#daf5ee;border:0;border-radius:14px;padding:19px;margin:10px 0;white-space:pre-wrap;overflow-wrap:anywhere}#spec{font:inherit}#code{min-height:190px}.eyebrow{color:#08735c;font-size:12px;font-weight:750;letter-spacing:2px}em{font-style:normal;color:#ffafa3}section,.cards,.steps{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:18px 0}article,.cards>div,details{border:1px solid #dbe3e5;background:white;border-radius:15px;padding:22px;min-width:0}details{padding:14px 18px;margin:10px 0}summary{cursor:pointer;font-weight:600}label{display:block;font-weight:600;margin:14px 0 6px}.steps,.cards{grid-template-columns:repeat(3,1fr)}.steps b{font-size:14px;color:#65767a;border-bottom:3px solid #dfe6e6;padding:10px 0}.steps .active{color:#067259;border-color:#067259}.cards strong{display:block;font-size:25px}.cards>div{background:#f5f9f8;padding:15px}.testline,.caption{display:grid;grid-template-columns:1fr 1fr 35px;gap:8px;margin:6px 0}.testline input{width:100%;padding:6px 10px;font:14px monospace}.testline button{padding:0}.addrow{padding:4px;color:#076d5c;border:none}.good{color:#076e52}.bad{color:#ac3928}table{width:100%;text-align:left;border-collapse:collapse;margin:12px 0 20px}td,th{border-bottom:1px solid #e3eaed;padding:9px}th{font-size:12px;color:#536775}#results{overflow:auto;margin:15px 0}#results button,#history button{margin:6px 6px 0 0}#results h2{margin:10px 0}#results section>div{min-width:0}#status{color:#934014;overflow-wrap:anywhere}#workspace{padding:28px 0}#aiState{display:block;margin:12px 0;font-weight:600}footer{padding:24px 0;border-top:1px solid #d6dfe0;margin-top:28px;font-size:13px}#history{margin-top:10px}#roadmap li{margin:8px 0}[hidden]{display:none!important}@media(max-width:760px){section,#intro{grid-template-columns:1fr;gap:12px}#intro{padding:30px 0}article{padding:14px}.steps,.cards{gap:6px}.cards>div{padding:7px}.cards strong{font-size:18px}td,th{padding:5px}nav{padding:12px 4%}input,select{max-width:100%}}
-</style>
-<nav><div class="right"><b>⟲ RepairFlow <i>AI</i></b><span>Prototype v1</span></div><button onclick="historyList()">Run history</button></nav>
-<main><div id="history"></div>
-<div id="intro"><div><div class="eyebrow">PYTHON TESTING & REPAIR</div><h1>Find the bug.<br>Check the fix.</h1><p>Test one Python function, compare a proposed fix and catch changes that fail on unseen inputs.</p><button class="primary" onclick="openWork()">Try an example →</button></div>
-<pre><i>01</i>   def ticket(age):
-<i>02</i>       if age <em>&gt;</em> 18:
-<i>03</i>           return 120
-<i>04</i>       return 60
 
-<em>−  ticket(18) returns 60</em>
-<i>+  Expected 120</i></pre></div>
-<div id="workspace" hidden>
-<div class="row"><h2>Repair workbench</h2><select id="example" aria-label="Load example"><option>Example · Ticket price</option><option>Example · Cart total</option><option>Example · False fix</option></select></div>
+:root{--purple:#6046df;--line:#e1e3ef}body{color:#191d34;background:#f6f7fb;font-family:"Segoe UI",system-ui,sans-serif}#login{display:grid;grid-template-columns:48% 52%;min-height:100svh;background:white}.access{display:flex;flex-direction:column;padding:6vh 12%}.brand{display:flex;align-items:center;font-size:23px;letter-spacing:-1px;font-weight:750;gap:9px}.brand span{color:#7357ef;margin-left:-5px}#auth{max-width:386px;margin:auto;width:100%;padding:35px 0}#auth h1{font-size:36px;margin:0 0 8px;font-weight:700}#auth p{color:#686c81;margin:0 0 24px}#auth label{font-size:14px;margin-top:18px}#auth input,#auth button:not(#swap){width:100%;padding:13px 15px}#authError{color:#b93637!important;margin:9px 0!important}#auth small{display:block;text-align:center;font-size:12px;line-height:1.65;margin:18px 5px 0;color:#73788c}.switch{text-align:center;margin:13px 0;font-size:14px}#swap{border:none;color:var(--purple);padding:5px}.or{display:flex;align-items:center;gap:12px;color:#85899a;font-size:13px;margin:20px 0}.or:before,.or:after{content:"";height:1px;flex:1;background:var(--line)}.art{position:relative;overflow:hidden;display:grid;place-items:center;background:radial-gradient(ellipse at 85% 80%,#5137a8,transparent 56%),radial-gradient(ellipse at 10% 15%,#34276a,transparent 48%),#11132d;color:white}.mesh{position:absolute;inset:0;opacity:.12;background-image:linear-gradient(#aba2ff 1px,transparent 1px),linear-gradient(90deg,#aba2ff 1px,transparent 1px);background-size:56px 56px;mask-image:linear-gradient(135deg,#000,transparent,#000)}.illustration{position:relative;width:min(75%,520px)}.art h2{font-size:clamp(34px,3.6vw,58px);line-height:1.12;letter-spacing:-2px;margin:20px 0 36px}.art .eyebrow{color:#c5bbff}.art p{color:#d7d2ee;max-width:430px;font-size:16px;margin-top:25px}.terminal{background:#101329ed;border:1px solid #ffffff35;border-radius:17px;overflow:hidden;box-shadow:0 28px 80px #080a2440}.chromeBar,.proof{padding:16px 24px;border-bottom:1px solid #ffffff15;font:14px Consolas,monospace;color:#c9cbe7}.chromeBar span{color:#77759c}.mono{padding:18px 0;font:17px/2 Consolas,monospace}.mono div{padding-left:24px}.minus{background:#fa577a16;color:#ff9da8}.plus{background:#36e5ad19;color:#7df4c8}.art i{color:#bfafff}.proof{border-top:1px solid #ffffff15;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.proof b{color:#76e3b9}nav{background:white;color:#21233e;border-bottom:1px solid var(--line);padding:14px 5%}nav span{background:none;padding:0}main{width:min(92%,1210px)}article,details,input,textarea,button,select{border-color:var(--line)}article{box-shadow:0 3px 9px #24265804}#workspace>div h2{font-size:28px;letter-spacing:-1px}.primary{background:var(--purple)}.primary:hover{background:#4931c2}button:hover{border-color:#826bf2}.steps .active{color:#593cca;border-color:#6750dd}.steps b{color:#6b7284}pre,#code{background:#151930;color:#e6e6ff}input:focus,textarea:focus,select:focus{outline:2px solid #a290ff}#history:empty{display:none}#modelHint,#privacy{font-size:13px;color:#616a83}#status{position:sticky;bottom:12px;background:white;box-shadow:0 2px 18px #29244914;border-radius:10px;padding:12px 16px;z-index:1}#status:empty{display:none}#login:not([hidden])~nav,#login:not([hidden])~main{display:none}#account{font-size:14px;color:#565e76}#results{scroll-margin-top:20px}#results .cards>div{background:#f6f5ff}#results button{margin-top:10px}#launch{font-size:14px}#search{width:100%;margin-top:14px}
+@media(max-width:840px){#login{display:block}.art{display:none}.access{min-height:100svh;padding:32px 8%}nav .brand{font-size:18px}nav{gap:8px}.right{gap:7px}#workspace>div h2{font-size:23px}}
+</style><div id="login">
+<div class="access">
+<div class="brand"><svg viewBox="0 0 36 36" width="36" height="36"><rect width="36" height="36" rx="10" fill="#6146ed"/><path stroke="white" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.2" fill="none" d="M14 11l-7 7 7 7m8-14 7 7-7 7M20 8l-4 20"/></svg>RepairFlow <span>AI</span></div>
+<form id="auth">
+<h1 id="title">Welcome back</h1>
+<p id="subtitle">Sign in to your workspace on this device.</p>
+<label for="user">Workspace username</label><input id="user" placeholder="Your username" autocomplete="username" required maxlength="40">
+<label for="pass">Password</label><input id="pass" type="password" autocomplete="current-password" placeholder="Enter your password" required minlength="8" maxlength="128">
+<p id="authError" role="alert"></p>
+<button id="submitAuth" class="primary">Sign in →</button>
+<div class="switch"><span id="switchText">New to RepairFlow?</span> <button id="swap" type="button">Create account</button></div>
+<div class="or">or</div>
+<button type="button" id="guest">Continue as guest</button>
+<small>Accounts and encrypted run history stay in this browser. Guest sessions are temporary.</small>
+</form></div>
+<div class="art">
+<div class="mesh"></div>
+<div class="illustration">
+<div class="eyebrow">PYTHON　 /　 TEST & REPAIR</div>
+<h2>Catch the bug.<br>Trust the evidence.</h2>
+<div class="terminal"><div class="chromeBar"><span>●　●　●</span>　 ticket.py</div>
+<div class="mono"><div>　 <i>def</i> ticket(age):</div><div class="minus">−　　 if age &gt; 18:</div><div class="plus">+　　 if age &gt;= 18:</div><div>　　　　 <i>return</i> 120</div><div>　　 <i>return</i> 60</div></div>
+<div class="proof"><b>✓　6 checks passed</b><span>4 visible　·　2 hidden</span></div></div>
+<p>Compare a proposed change with the original and verify it against cases the model never saw.</p></div>
+</div></div><nav><div class="brand"><svg viewBox="0 0 36 36" width="36" height="36"><rect width="36" height="36" rx="10" fill="#6146ed"/><path stroke="white" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.2" fill="none" d="M14 11l-7 7 7 7m8-14 7 7-7 7M20 8l-4 20"/></svg>RepairFlow <span>AI</span></div><div class="right"><span id="account"></span><button onclick="historyList()">Run history</button><button id="logout">Sign out</button></div></nav><main><div id="history"></div><div id="workspace" hidden>
+<div class="row"><h2>Testing workspace</h2><select id="example" aria-label="Load example"><option>Example · Ticket price</option><option>Example · Cart total</option><option>Example · False fix</option></select></div>
 <div class="steps"><b>1　Choose code</b><b>2　Run tests</b><b>3　Verify repair</b></div>
-<details><summary>Import a public GitHub project or ZIP</summary><p>Use sample projects only. Files are processed on the server. Select one supported function from an archive under 4 MB.</p><input id="repo" placeholder="owner/repository"><input id="ref" value="main" size="9"><button onclick="project()">Load GitHub</button> or <input type="file" accept=".zip" id="zip"><p id="msg"></p><select id="pick" hidden style="max-width:100%"></select></details>
+<details><summary>Import a public GitHub project or ZIP</summary><p>Use sample projects only. Files are processed on the server. Select one supported function from an archive under 4 MB.</p><input id="repo" placeholder="owner/repository"><input id="ref" value="main" size="9"><button onclick="project()">Load GitHub</button> or <input type="file" accept=".zip" id="zip"><input id="search" placeholder="Search functions by task, file or name" hidden><p id="msg"></p><select id="pick" hidden style="max-width:100%"></select></details>
 <section><article><div class="row"><h2>Source function</h2><button onclick="$('file').click()">Import .py</button><input type="file" id="file" accept=".py" hidden></div>
 <label for="spec">Expected behavior</label><textarea id="spec" rows="2"></textarea>
 <label for="code">Python</label><textarea id="code" spellcheck="false" rows="6"></textarea>
@@ -29,16 +45,84 @@
 <p>Review the expected outputs before testing.</p><button class="primary" id="run">Run tests →</button></article></section>
 <div id="status" role="status"></div><article id="results" hidden></article>
 <small id="privacy"></small></div>
-<details><summary>What code can I use?</summary><p>One Python function with 1–6 plain arguments. Use integers, booleans, assignments, if / else, comparisons, arithmetic (+, −, *, //, %) and return. No loops, function calls, imports, lists, annotations or external files. A restricted interpreter checks the function. Use sample code only.</p></details>
-<details id="roadmap"><summary>Roadmap and research scope</summary><ol><li><b>Prototype v1</b> · Test one function, rank executed lines using Ochiai and check a repair on independent cases.</li><li><b>Next</b> · Compare Qwen with rule search on our small teaching dataset. Extend support to loops and lists before evaluating suitable QuixBugs tasks.</li><li><b>Later</b> · Multi-file analysis, isolated project execution and reviewed GitHub pull requests.</li></ol></details>
-</main><footer><span>B.Tech CCE · Final-year project</span><a href="https://github.com/yaswanthkumar-malli/RepairFlow-AI">GitHub · Private repository ↗</a></footer>
-<script>
+</main><script>
 const hosted=false,cloud=false
 const $=id=>document.getElementById(id),val=id=>$(id).value
-$('privacy').textContent=hosted?'Code and tests are processed on the server. The last 10 runs are stored in this tab.':'The last 10 runs are stored locally.'
+
+let vaultKey,accountId,creating=false,log=[]
+const enc=new TextEncoder(),decode=new TextDecoder()
+async function unlock(password,salt){
+ let base=await crypto.subtle.importKey('raw',enc.encode(password),'PBKDF2',false,['deriveKey'])
+ return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:new Uint8Array(salt),iterations:600000},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
+}
+async function persist(){
+ if(!vaultKey)return
+ const iv=crypto.getRandomValues(new Uint8Array(12))
+ const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},vaultKey,enc.encode(JSON.stringify(log)))
+ localStorage.setItem(accountId,JSON.stringify({salt:activeSalt,iv:Array.from(iv),data:Array.from(new Uint8Array(data))}))
+}
+let activeSalt
+function enter(name){
+ $('account').textContent=name;$('login').hidden=true;$('auth').reset()
+ openWork()
+}
+$('guest').onclick=()=>{vaultKey=null;log=[];enter('Guest')}
+$('swap').onclick=()=>{
+ creating=!creating;$('authError').textContent=''
+ $('pass').autocomplete=creating?'new-password':'current-password'
+ $('title').textContent=creating?'Create account':'Welcome back'
+ $('subtitle').textContent=creating?'Choose a new password of at least 8 characters.':'Sign in to your workspace on this device.'
+ $('submitAuth').textContent=creating?'Create workspace →':'Sign in →'
+ $('switchText').textContent=creating?'Already registered?':'New to RepairFlow?'
+ $('swap').textContent=creating?'Sign in':'Create account'
+}
+$('auth').onsubmit=async e=>{
+ e.preventDefault()
+ const name=val('user').trim()
+ if(!name)return
+ for(let id of ['submitAuth','swap','guest'])$(id).disabled=true
+ try{
+ accountId='repairflow.v1.'+name.toLowerCase()
+ let stored=JSON.parse(localStorage.getItem(accountId))
+ if(creating&&stored){$('authError').textContent='Username already in use on this device.';return}
+ if(!creating&&!stored)throw Error()
+ activeSalt=stored?stored.salt:Array.from(crypto.getRandomValues(new Uint8Array(16)))
+ vaultKey=await unlock(val('pass'),activeSalt)
+ log=stored?JSON.parse(decode.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(stored.iv)},vaultKey,new Uint8Array(stored.data)))):[]
+ if(!stored)await persist()
+ enter(name)
+ }catch{vaultKey=null;$('authError').textContent=creating?'Could not create a local account. Check browser storage.':'Check the username and password for this browser.'}
+ finally{for(let id of ['submitAuth','swap','guest'])$(id).disabled=false}
+}
+$('logout').onclick=()=>location.reload()
+let library=[],vectors=[],idf=new Map(),context=[]
+function terms(t){return (t.replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase().match(/[a-z0-9]+/g)||[]).filter(x=>!['true','false','the','return','def','and','else','for'].includes(x))}
+function vector(words){
+ let v=new Map()
+ for(let w of words)if(idf.has(w))v.set(w,(v.get(w)||0)+idf.get(w))
+ let norm=Math.hypot(...v.values())||1
+ return new Map([...v].map(([k,n])=>[k,n/norm]))
+}
+function indexProject(list){
+ library=list;let docs=list.map(x=>terms(x.label+' '+x.spec+' '+x.code))
+ idf=new Map()
+ for(let doc of docs)for(let w of new Set(doc))idf.set(w,(idf.get(w)||0)+1)
+ for(let [w,n] of idf)idf.set(w,Math.log((1+list.length)/(1+n))+1)
+ vectors=docs.map(vector)
+}
+function retrieve(query){
+ let q=vector(terms(query))
+ return library.map((x,i)=>({i,x,score:[...q].reduce((s,[w,n])=>s+n*(vectors[i].get(w)||0),0)})).sort((a,b)=>b.score-a.score)
+}
+function searchProject(){
+ const q=val('search'),matches=retrieve(q).filter(x=>!q||x.score>0)
+ $('pick').replaceChildren(new Option(matches.length?'Choose a function':'No matching functions',''),...matches.map(({x,i})=>new Option(x.label,i)))
+}
+$('search').oninput=searchProject
+$('privacy').textContent='One Python function at a time · Integers and booleans · No loops, imports or calls. Only use sample code. The server processes submitted files and tests.'
 if(hosted){$('mode').options[1].hidden=true;$('mode').options[1].disabled=true}
 function step(n){document.querySelectorAll('.steps b').forEach((el,i)=>el.classList.toggle('active',i===n-1))}
-function openWork(){$('intro').hidden=true;$('workspace').hidden=false;step(1)}
+function openWork(){$('workspace').hidden=false;step(1)}
 const panels=['tests','hiddenCases']
 function renderRows(id){
  const box=$(id+'Grid');box.replaceChildren()
@@ -90,6 +174,7 @@ async function infer(prompt,schema){
  return JSON.parse(answer.choices[0].message.content)
 }
 async function browserRun(d){
+ const reference=context.map(x=>x.label+' '+x.code.slice(0,300)).join('\n');if(reference)d.spec+='\nRelated source for context only:\n'+reference
  if(d.action==='generate'){
  let v=await infer('Create 3 test cases for '+d.code.split(':')[0]+'. Requirement: '+d.spec+'. Reply as JSON {"cases":[[input,expected]]}. One input per argument then the expected output. Only integers and booleans.',{type:'object',properties:{cases:{type:'array',items:{type:'array',items:{anyOf:[{type:'integer'},{type:'boolean'}]},minItems:2,maxItems:7},minItems:3,maxItems:3}},required:['cases'],additionalProperties:false})
  if(!Array.isArray(v.cases)||!v.cases.length||v.cases.length>100||v.cases.some(x=>!Array.isArray(x)||x.length<2))throw Error('The model returned invalid cases. Retry or add cases manually.')
@@ -102,13 +187,18 @@ async function browserRun(d){
  if(tokens.length===1){
   const token=tokens[0],prior=token[0]
   let choices=(['>','<','>=','<=','==','!='].includes(prior)?['>=','<=','==','!=','>','<']:['*','+','-','//','%']).filter(x=>x!==prior)
-  let feedback=failing
+  let feedback=failing,ranking=[]
   for(let attempt=0;attempt<2;attempt++){
    let v=await infer('Replace the incorrect Python operator. '+d.spec+'\n'+d.code+'\n'+feedback+'\nChoose the correct replacement from '+choices.join(' or ')+'. Output JSON with key operator.',{type:'object',properties:{operator:{type:'string',enum:choices}},required:['operator'],additionalProperties:false})
    if(!choices.includes(v.operator))throw Error('Invalid operator from model.')
    const proposal=d.code.slice(0,token.index)+v.operator+d.code.slice(token.index+prior.length)
    const check=await post('run',{...d,code:proposal,hidden:[],browserAI:false,preview:true})
-   if(check.before.every(x=>x.ok)||attempt===1)return post('run',{...d,browserAI:true,proposal,tries:attempt+1})
+   ranking.push({proposal,operator:v.operator,passed:check.before.filter(x=>x.ok).length,regressions:check.before.filter((x,i)=>!x.ok&&base.before[i].ok).length})
+   ranking.sort((a,b)=>b.passed-a.passed||a.regressions-b.regressions)
+   if(check.before.every(x=>x.ok)||attempt===1){
+     Object.assign(d,{browserAI:true,proposal:ranking[0].proposal,tries:ranking.length,ranking})
+     return post('run',d)
+   }
    feedback=failing+'. The previous replacement '+v.operator+' failed: '+JSON.stringify(check.before.filter(x=>!x.ok).map(x=>[x.args,x.expected,x.actual]))
    choices=choices.filter(x=>x!==v.operator)
   }
@@ -132,7 +222,7 @@ $('mode').hidden=false
 let localReady=false,busy=false
 function modeUI(){
  const browser=val('mode')==='browser', ready=browser?!!llm:localReady
- $('aiState').textContent=hosted?'Browser AI · Qwen '+(llm?'connected':'not connected')+' · Ollama not used':'Ollama: '+(localReady?'connected':'not connected')+' · Browser Qwen '+(llm?'connected':'not connected')
+ $('aiState').textContent=hosted?'Browser AI · Qwen '+(llm?'connected':'not connected'):'Ollama: '+(localReady?'connected':'not connected')+' · Browser Qwen '+(llm?'connected':'not connected')
  $('generate').disabled=busy||!ready||val('mode')==='rules'
  $('connect').hidden=!!llm&&hosted
  $('connect').disabled=busy
@@ -152,26 +242,27 @@ $('connect').onclick=async()=>{
  }catch(e){$('status').textContent='Could not connect. '+e.message+' Use Rule search for the offline baseline.';$('mode').value='rules'}finally{busy=false;modeUI()}
 }
 $('mode').onchange=modeUI;modeUI()
+if(!hosted)$('connect').hidden=false
 if(!hosted)post('ollama',{model:val('model')}).then(r=>{localReady=r.ready;modeUI()}).catch(()=>{})
 const examples=[
 ['def ticket(age):\n    if age > 18:\n        return 120\n    return 60','A ticket costs 120 for ages 18 and above, otherwise 60.',[[12,60],[17,60],[18,120],[30,120]],[[10,60],[19,120]]],
 ['def total(price, count):\n    return price + count','Multiply the unit price by the number of items.',[[3,4,12],[10,0,0],[2,7,14]],[[100,8,800]]],
 ['def fee(n):\n    return n > 5','Return true only for 5.',[[5,true],[3,false]],[[6,false]]]]
-function load(d){$('code').value=d.code;$('spec').value=d.spec;$('tests').value=JSON.stringify(d.tests);$('hiddenCases').value=JSON.stringify(d.hidden);$('mode').selectedIndex=d.browserAI?2:d.ai&&!hosted?1:0;$('model').value=d.model||'qwen2.5-coder:1.5b';panels.forEach(renderRows);modeUI();reset()}
+function load(d){context=[];$('code').value=d.code;$('spec').value=d.spec;$('tests').value=JSON.stringify(d.tests);$('hiddenCases').value=JSON.stringify(d.hidden);$('mode').selectedIndex=d.browserAI?2:d.ai&&!hosted?1:0;$('model').value=d.model||'qwen2.5-coder:1.5b';panels.forEach(renderRows);modeUI();reset()}
 function reset(){step(1);$('results').hidden=true;$('status').textContent=''}
 $('example').onchange=()=>{let [code,spec,tests,hidden]=examples[$('example').selectedIndex];load({code,spec,tests,hidden})}
 $('example').onchange()
 $('file').onchange=async e=>{let f=e.target.files[0];if(f)load({code:await f.text(),spec:'',tests:[],hidden:[]})}
 document.querySelector('section').oninput=reset
 async function post(path,data={}){
- if(hosted && path==='history')return JSON.parse(sessionStorage.getItem('runs')||'[]')
- if(hosted && path==='clear'){sessionStorage.removeItem('runs');return}
- let r=await fetch('/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}),v=await r.json()
+ if(path==='history')return log
+ if(path==='clear'){log=[];await persist();return}
+ let r=await fetch('/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,privateSession:true})}),v=await r.json()
  if(!r.ok)throw Error(v.error)
- if(hosted && path==='run' && data.action==='run'&&!data.preview){
+ if(path==='run' && data.action==='run'&&!data.preview){
    let history=await post('history')
    history.unshift({id:(history[0]?.id||0)+1,date:new Date().toISOString().slice(0,19),data:{input:data,result:v}})
-   sessionStorage.setItem('runs',JSON.stringify(history.slice(0,10)))
+   log=history.slice(0,10);await persist()
  }
  return v
 }
@@ -202,9 +293,19 @@ let table=element(root,'table',''),head=element(table,'tr','')
  function row(v,old,alt,type){let tr=element(table,'tr','');element(tr,'td',v.args.join(', '));element(tr,'td',v.expected);for(let x of [old,alt])element(tr,'td',x?String(x.actual):'—',x?(x.ok?'good':'bad'):'');element(tr,'td',type)}
  r.before.forEach((x,i)=>row(x,x,r.after[i],'Visible'));r.checks.forEach(x=>row(x,r.patch?null:x,r.patch?x:null,'Independent'))
  if(r.ranking.length)element(root,'p','Most suspicious lines (Ochiai)  ·  '+r.ranking.slice(0,5).map(([i,s])=>'L'+i+'   '+s).join('   /   '))
- element(root,'p',r.reason);if(r.patch&&!r.checks.length)element(root,'p','No independent checks supplied. Add unseen inputs before relying on this fix.','bad')
+ element(root,'p',r.reason)
+ if(d.ranking)for(const item of d.ranking)element(root,'p','Qwen proposed '+item.operator+' · '+item.passed+' / '+r.before.length+' visible checks passed · '+item.regressions+' regressions')
+ if(failure&&llm){
+   let explain=element(root,'button','Explain with Qwen'),note=element(root,'p','')
+   explain.onclick=async()=>{explain.disabled=true;note.textContent='Generating explanation…'
+    try{let answer=await infer('In one short sentence explain the failing Python input given the required output. Return JSON with key explanation. '+JSON.stringify({source:d.code,failure,requirement:d.spec}),{type:'object',properties:{explanation:{type:'string'}},required:['explanation'],additionalProperties:false})
+    note.textContent='AI explanation (review before use) · '+answer.explanation}
+    catch(err){note.textContent=err.message}finally{explain.disabled=false;$('status').textContent=''}
+   }
+ }
+ if(r.patch&&!r.checks.length)element(root,'p','No independent checks supplied. Add unseen inputs before relying on this fix.','bad')
 
- if(d.preview&&n){root.scrollIntoView();return}
+ if(d.preview){root.scrollIntoView();return}
   element(root,'button','Export report').onclick=()=>save('report.json',JSON.stringify({input:d,result:r},null,2))
  element(root,'button','Export pytest tests').onclick=()=>save('test_corrected.py','from corrected import '+d.code.match(/def\s+(\w+)/)[1]+'\n\n'+[...d.tests,...d.hidden].map((a,i)=>'def test_case_'+i+'():\n    assert '+d.code.match(/def\s+(\w+)/)[1]+'('+a.slice(0,-1).join(', ')+') == '+a.at(-1)).join('\n\n').replace(/\btrue\b/g,'True').replace(/\bfalse\b/g,'False')+'\n')
  root.scrollIntoView({behavior:'smooth'})
@@ -222,7 +323,7 @@ async function execute(action){
 }
 $('run').onclick=()=>execute('preview');$('generate').onclick=()=>execute('generate')
 async function historyList(){let h=$('history');h.replaceChildren();let rows=await post('history');element(h,'b',rows.length?'Recent runs (UTC)':'No saved runs')
- for(let x of rows)element(h,'button','#'+x.id+' '+x.date).onclick=()=>{load(x.data.input);show(x.data.input,x.data.result)}
+ for(let x of rows)element(h,'button','#'+x.id+' '+(x.data.input.code.match(/def\s+(\w+)/)?.[1]||'Run')+' · '+x.date).onclick=()=>{load(x.data.input);show(x.data.input,x.data.result)}
  if(rows.length)element(h,'button','Clear history').onclick=async()=>{if(confirm('Delete all saved runs?')){await post('clear');historyList()}}
  element(h,'button','Close').onclick=()=>h.replaceChildren()}
 async function project(file){
@@ -230,8 +331,8 @@ async function project(file){
  try{
  let list=file?await (await fetch('/archive',{method:'POST',headers:{'Content-Type':'application/json'},body:file})).json():await post('github',{repo:val('repo'),ref:val('ref')})
  if(list.error)throw Error(list.error)
- pick.replaceChildren(new Option('Choose a function',''),...list.map((v,i)=>new Option(v.label,i)))
- pick.onchange=()=>{if(pick.value!=='')load({...list[pick.value],tests:[],hidden:[]})}
+ indexProject(list);$('search').hidden=false;$('search').value='';searchProject()
+ pick.onchange=()=>{if(pick.value!==''){let file=list[pick.value];load({...file,tests:[],hidden:[]});context=retrieve(file.label+' '+file.spec).filter(m=>m.score>0&&m.x!==file).slice(0,2).map(m=>m.x);$('msg').textContent='Selected '+file.label+(context.length?' · Related context for Qwen: '+context.map(x=>x.label).join(', '):'')}}
  pick.hidden=false;$('msg').textContent=list.length+' supported functions. Add expected behavior and test cases after selection.'
  }catch(e){$('msg').textContent=e.message}
 }

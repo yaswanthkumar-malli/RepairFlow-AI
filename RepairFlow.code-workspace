@@ -1,0 +1,14 @@
+{
+  "folders": [
+    {
+      "path": "."
+    }
+  ],
+  "settings": {
+    "workbench.startupEditor": "readme",
+    "files.exclude": {
+      "**/__pycache__": true,
+      "**/*.sqlite": true
+    }
+  }
+}

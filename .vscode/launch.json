@@ -1,0 +1,18 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "debugpy",
+      "request": "launch",
+      "name": "RepairFlow · Python server",
+      "program": "${workspaceFolder}/local_server.py",
+      "args": [
+        "--open"
+      ],
+      "env": {
+        "REPAIRFLOW_PORT": "8788"
+      },
+      "console": "integratedTerminal"
+    }
+  ]
+}
