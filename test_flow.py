@@ -7,6 +7,13 @@ import local_server as app,engine,projects
 sample=dict(code=Path('examples/tickets.py').read_text(),tests=[[17,60],[18,120],[26,120]],hidden=[[19,120],[9,60]])
 
 class RepairTests(unittest.TestCase):
+    def test_teaching_dataset(self):
+        from benchmark import evaluate
+        rows=list(evaluate())
+        self.assertEqual(len(rows),10)
+        self.assertTrue(all(any(not c['ok'] for c in item['before']) for item in rows))
+        self.assertEqual(rows[2]['status'],'rejected')
+
     def test_browser_candidate(self):
         r=engine.process(dict(sample,browserAI=True,proposal=sample['code'].replace('>', '>=')))
         self.assertTrue(all(v['ok'] for v in r['checks']))

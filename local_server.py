@@ -31,6 +31,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(scan(self.rfile.read(n)))
             if not 0<n<=50000:raise ValueError("Input too large")
             d=json.loads(self.rfile.read(n))
+            if self.path=='/ollama':
+                import urllib.request
+                try:
+                    with urllib.request.urlopen('http://127.0.0.1:11434/api/tags',timeout=2) as response:
+                        ready=any(m.get('name')==d.get('model') for m in json.load(response)['models'])
+                except (OSError,ValueError,KeyError):
+                    ready=False
+                return self.send({'ready':ready})
             if self.path=='/github':
                 return self.send(scan(github(d['repo'],d['ref'])))
             with closing(sqlite3.connect(ROOT/'runs.sqlite')) as db, db:
