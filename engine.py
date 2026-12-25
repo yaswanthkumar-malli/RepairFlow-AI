@@ -165,10 +165,17 @@ def process(d):
     before=score(fn,rows)
     ranking=rank(before)
     result=dict(before=before,ranking=ranking,attempts=0,patch=None,after=[],checks=[],reason='')
+    if d.get('preview'):
+        return result
     if not ranking:
         result.update(reason='All visible checks passed. No changes proposed.',checks=score(fn,hidden))
         return result
-    if d.get('ai'):
+    if d.get('browserAI'):
+        proposed=parse(d['proposal'])
+        if proposed.name!=fn.name or ast.dump(proposed.args)!=ast.dump(fn.args):
+            raise ValueError("The model changed the signature. Please retry.")
+        stream=[(proposed,'Browser AI suggestion checked against your expected outputs.')]
+    elif d.get('ai'):
         def generate():
             feedback=before
             previous=d['code']
@@ -189,6 +196,10 @@ def process(d):
         if all(r['ok'] for r in after):
             checks=score(candidate,hidden)
             result.update(after=after,checks=checks,reason=reason,patch=ast.unparse(candidate)+'\n')
+            if not d.get('ai') and not d.get('browserAI'):
+                import difflib
+                changes=[s for s in difflib.ndiff(ast.unparse(fn).splitlines(),result['patch'].splitlines()) if s.startswith(('- ','+ '))]
+                result['reason']='Replace '+changes[0][2:].strip()+' with '+changes[1][2:].strip()+'.' if len(changes)==2 else reason
             return result
         if result['attempts']>=60:break
     result['reason']='No supported fix passed the visible tests. Review the ranked lines.'

@@ -7,6 +7,20 @@ import local_server as app,engine,projects
 sample=dict(code=Path('examples/tickets.py').read_text(),tests=[[17,60],[18,120],[26,120]],hidden=[[19,120],[9,60]])
 
 class RepairTests(unittest.TestCase):
+    def test_browser_candidate(self):
+        r=engine.process(dict(sample,browserAI=True,proposal=sample['code'].replace('>', '>=')))
+        self.assertTrue(all(v['ok'] for v in r['checks']))
+        self.assertIsNotNone(r['patch'])
+
+    def test_block_browser_signature_change(self):
+        with self.assertRaises(ValueError):
+            engine.process(dict(sample,browserAI=True,proposal='def changed(age): return 60'))
+
+    def test_preview_only(self):
+        r=engine.process(dict(sample,preview=True))
+        self.assertEqual(r['attempts'],0)
+        self.assertFalse(r['checks'])
+
     def test_boundary(self):
         r=engine.process(sample)
         self.assertIn('>=',r['patch'])

@@ -3,27 +3,28 @@
 <title>RepairFlow AI · Workbench</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#162d35;background:#f3f5f6;font:14px/1.5 system-ui}nav,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}nav{background:#102832;color:white;padding:15px 5%}strong{font-size:19px;letter-spacing:-.6px}i{font-style:normal;color:#6ce5bb}main{width:90%;max-width:1280px;margin:28px auto}h1{font-size:30px;letter-spacing:-1px;margin:0}h2{margin:0;font-size:17px}p{margin:7px 0 16px;color:#526875}button,select,input,textarea{font:inherit;color:inherit;border:1px solid #cfd9dd;border-radius:8px;background:white;padding:8px 12px}button,select{cursor:pointer;font-weight:600;font-size:13px}button:hover{border-color:#17846e}button:disabled{opacity:.5;cursor:wait}.primary{background:#076d5c;color:white;border-color:transparent;padding:11px 19px}section{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:20px 0}article{background:white;border:1px solid #dce3e6;border-radius:14px;padding:21px;min-width:0}label{display:block;font-weight:600;margin:14px 0 6px}textarea,pre{width:100%;font:14px/1.6 Consolas,monospace;background:#f7f9fa;resize:vertical;tab-size:4;overflow:auto}#code,pre{background:#142d39;color:#b0f3db;border:0;border-radius:9px;padding:16px;min-height:154px}#spec{background:white;font:14px system-ui}small{color:#5b707b}#status{color:#9e3621;white-space:pre-wrap}.good{color:#077157}.bad{color:#af3929}table{width:100%;text-align:left;border-collapse:collapse;margin:12px 0 20px}td,th{border-bottom:1px solid #e3eaed;padding:9px}th{font-size:12px;color:#536775}.tag{color:#056655;background:#dff5ee;border-radius:20px;padding:4px 10px;font-size:12px;font-weight:700}nav button{color:#18343e}summary{cursor:pointer}#history button{margin:5px}a{color:#066c5a}input{max-width:100%}@media(max-width:850px){section{grid-template-columns:1fr}main{width:94%}article{padding:14px}td,th{padding:5px}#results{overflow:auto}}
+[hidden]{display:none!important}.testline,.caption{display:grid;grid-template-columns:1fr 1fr 32px;gap:8px;margin:6px 0}.testline input{min-width:0;width:100%;padding:6px 10px;font:14px monospace}.testline button{padding:0}.caption{display:block;white-space:pre-wrap;font-size:11px}.addrow{padding:3px 7px;color:#076d5c;border:none}.steps{display:flex;gap:14px;flex-wrap:wrap;color:#126552;font-weight:600;margin:12px 0}#status{margin:10px 0;overflow-wrap:anywhere}#modelHint{display:block;margin:12px 0}#code{min-height:230px}#results h2{margin-top:10px}#results button{margin:6px 6px 0 0}#results p{white-space:pre-wrap}#results pre{white-space:pre-wrap}summary{color:#116555;margin:8px 0}
 </style>
 <nav><strong><i>⟲</i> RepairFlow <i>AI</i></strong><div class="row"><span>Local workspace</span><button onclick="historyList()">Run history</button></div></nav>
 <main><div id="history"></div>
-<div class="row"><h1>Repair workbench</h1><select id="example" aria-label="Load example"><option>Example · Ticket price</option><option>Example · Cart total</option><option>Example · False fix</option></select></div>
+<div class="row"><h1>Python repair workbench</h1><select id="example" aria-label="Load example"><option>Example · Ticket price</option><option>Example · Cart total</option><option>Example · False fix</option></select></div>
 <p>Check a Python function against its requirements. Review each change before exporting it.</p>
 <details style="margin-bottom:12px"><summary>Import project from GitHub or ZIP</summary>
 <p>Read a public repository or local project archive up to 5 MB. Choose one supported function to test.</p>
 <input id="repo" placeholder="owner/repository"><input id="ref" value="main" size="9"><button onclick="project()">Load GitHub</button> or <input type="file" accept=".zip" id="zip">
 <p id="msg"></p><select id="pick" hidden style="max-width:100%"></select></details>
-<section><article><div class="row"><h2>01　Source function</h2><button onclick="$('file').click()">Import .py</button><input type="file" id="file" accept=".py" hidden></div>
+<div class="steps">1. Choose a function　 →　 2. Review tests　 →　 3. Verify the fix</div><section><article><div class="row"><h2>01　Source function</h2><button onclick="$('file').click()">Import .py</button><input type="file" id="file" accept=".py" hidden></div>
 <label for="spec">Expected behavior</label><textarea id="spec" rows="2"></textarea>
 <label for="code">Python</label><textarea id="code" spellcheck="false" rows="6"></textarea>
 <small>One function · integers and booleans · no imports, calls or loops</small>
 <details><summary>Supported syntax</summary>Use plain arguments, assignments, if / else, return, comparisons, + − * // %, and boolean expressions. Use a single function per file. Exports contain only the proposed function.</details>
-</article><article><div class="row"><h2>02　Test cases</h2><button id="generate">Draft with AI</button></div>
+</article><article><div class="row"><h2>02　Test cases</h2><button onclick="boundaries()">Draft threshold tests</button><button id="generate">Draft with AI</button></div>
 <label for="tests">Visible tests</label><textarea id="tests" rows="3"></textarea>
-<small>Each row is [input, …, expected]. Use JSON numbers or true / false.</small>
+<small>Use integers or true / false. Inputs must be unique.</small>
 <label for="hiddenCases">Independent checks</label><textarea id="hiddenCases" rows="2"></textarea>
 <small>Reserved for verification. Never sent to the model.</small>
 <div class="row" style="margin-top:18px"><select id="mode"><option>Offline · rule search</option><option>Local AI · Ollama</option></select><button class="primary" id="run">Run &amp; repair →</button></div>
-<details><summary>Model settings</summary><p>AI drafting and repair need Ollama running locally. Review generated expectations before running. Rule search uses only the test cases.</p><input id="model" value="qwen2.5-coder:1.5b"></details></article></section>
+<small id="modelHint"></small><details><summary>Model settings</summary><p>AI drafting and repair need Ollama running locally. Review generated expectations before running. Rule search uses only the test cases.</p><input id="model" value="qwen2.5-coder:1.5b"></details></article></section>
 <div id="status" role="status"></div><article id="results" hidden></article>
 <small>The latest 10 runs, including code and tests, are stored locally. Open Run history to clear them.</small>
 </main>
@@ -34,17 +35,99 @@ if(hosted){
  document.querySelector('nav span').textContent='Web workspace'
  $('mode').options[0].textContent='Rule search'
  $('mode').options[1].textContent='Hosted AI'
+ $('mode').options[1].hidden=$('mode').options[1].disabled=!cloud
  $('mode').hidden=$('generate').hidden=!cloud
  $('model').closest('details').hidden=true
- document.querySelector('main>p').textContent='Use sample code only. Inputs are processed on the server. History lasts for this browser tab.'+(cloud?' AI requests share code and visible tests with the configured model provider.':' Rule search is active. Hosted AI is disabled.')
+ document.querySelector('main>p').textContent='Use sample code only. Inputs are processed on the server. History lasts for this browser tab.'+(cloud?' AI requests share code and visible tests with the configured model provider.':' Choose browser AI for on-device generation.')
  document.querySelector('main>small').textContent='Last 10 runs saved in this tab. Clear them under Run history.'
  document.querySelector('main>details p').textContent='Choose a public GitHub repository or ZIP under 4 MB. Select a supported function to test.'
 }
+
+const panels=['tests','hiddenCases']
+function renderRows(id){
+ const box=$(id+'Grid');box.replaceChildren()
+ let rows=JSON.parse(val(id)||'[]')
+ for(let [i,row] of rows.entries()){
+  let line=element(box,'div','','testline')
+  let args=element(line,'input',''),out=element(line,'input','')
+  args.value=row.slice(0,-1).join(', ');out.value=String(row.at(-1))
+  args.placeholder='e.g. 10, 2';out.placeholder='Result'
+  args.setAttribute('aria-label','Inputs '+(i+1));out.setAttribute('aria-label','Expected '+(i+1))
+  element(line,'button','×').onclick=()=>{line.remove();reset()}
+ }
+}
+function collect(id){
+ const rows=Array.from($(id+'Grid').children).map((line,i)=>{
+   const [a,b]=line.querySelectorAll('input')
+   try{
+    if(!a.value.trim()||!b.value.trim())throw Error()
+    let vals=JSON.parse('['+a.value+','+b.value+']')
+    if(vals.some(v=>typeof v!=='boolean'&&!Number.isSafeInteger(v)))throw Error()
+    return vals
+   }catch{throw Error('Check row '+(i+1)+' in '+(id==='tests'?'visible tests':'independent checks')+'. Use integers or true / false.')}
+ })
+ $(id).value=JSON.stringify(rows);return rows
+}
+function initRows(){
+ for(const id of panels){
+ let field=$(id),label=field.previousElementSibling
+ field.hidden=true;label.removeAttribute('for')
+ let box=document.createElement('div');box.id=id+'Grid'
+ field.before(box)
+ let caption=document.createElement('small');caption.textContent='Inputs (comma separated)                       Expected output';caption.className='caption';box.before(caption)
+ let btn=document.createElement('button');btn.textContent='+ Add case';btn.className='addrow'
+ btn.onclick=()=>{try{let a=collect(id);a.push(['','']);field.value=JSON.stringify(a);renderRows(id);box.lastChild.firstChild.focus();reset()}catch(e){$('status').textContent=e.message}}
+ box.after(btn)
+ }
+}
+let llm
+async function infer(prompt){
+ if(!navigator.gpu||!await navigator.gpu.requestAdapter())throw Error('Browser AI requires WebGPU. Use a compatible Chrome or Edge device, or choose Rule search.')
+ if(!llm){
+  $('status').textContent='Starting the browser model…'
+  const lib=await import('https://esm.run/@mlc-ai/web-llm@0.2.79')
+  llm=await lib.CreateMLCEngine('Qwen2.5-1.5B-Instruct-q4f32_1-MLC',{initProgressCallback:x=>$('status').textContent=x.text})
+ }
+ $('status').textContent='Generating with Qwen on this device…'
+ let answer=await llm.chat.completions.create({messages:[{role:'user',content:prompt}],temperature:0,max_tokens:500,response_format:{type:'json_object'}})
+ return JSON.parse(answer.choices[0].message.content)
+}
+async function browserRun(d){
+ if(d.action==='generate'){
+ let v=await infer('Create 5 test cases for '+d.code.split(':')[0]+'. Requirement: '+d.spec+'. Reply as JSON {"cases":[[input,expected]]}. One input per argument then the expected output. Only integers and booleans.')
+ if(!Array.isArray(v.cases)||!v.cases.length||v.cases.length>100||v.cases.some(x=>!Array.isArray(x)||x.length<2))throw Error('The model returned invalid cases. Retry or add cases manually.')
+ return v
+ }
+ let base=await post('run',{...d,preview:true,tests:d.tests,hidden:[]})
+ if(base.before.every(x=>x.ok))return post('run',d)
+ let v=await infer('Fix this Python function. Return JSON {"code":"def ..."} with the same name and arguments. Only plain integer comparisons, arithmetic, if and return; no calls or loops. '+JSON.stringify({source:d.code,requirement:d.spec,visibleTests:d.tests}))
+ if(typeof v.code!=='string')throw Error('No usable code generated. Please retry.')
+ return post('run',{...d,browserAI:true,proposal:v.code})
+}
+function boundaries(){
+ let match=val('spec').match(/(?:costs?|returns?|is)\s+(-?\d+).*?(-?\d+)\s+(?:and above|or more|and over).*?otherwise\s+(-?\d+)/i)
+ if(!match){$('status').textContent='For boundary drafting, use “Return 120 for ages 18 and above, otherwise 60.” For other requirements add cases or use AI.';return}
+ let [,a,b,c]=match.map(Number)
+ $('tests').value=JSON.stringify([[b-1,c],[b,a],[b+1,a]])
+ $('hiddenCases').value=JSON.stringify([[b-2,c],[b+2,a]])
+ panels.forEach(renderRows);reset();$('status').textContent='Drafted from the threshold rule. Review the five expected outputs before running.'
+}
+initRows()
+$('mode').add(new Option('Browser AI · Qwen','browser'))
+$('mode').hidden=false
+function modeUI(){
+ let browser=val('mode')==='browser'
+ $('generate').hidden=!browser&&hosted&&!cloud
+ $('modelHint').textContent=browser?'First use downloads about 1 GB of model data. Requires WebGPU and sufficient memory. Inputs go to the server for verification.':'Rule search tries alternative operators using your visible tests. It does not read prose.'
+ if($('mode').selectedIndex===1)$('modelHint').textContent='Model repair uses the requirement and visible tests.'
+}
+$('mode').onchange=modeUI;modeUI()
+
 const examples=[
 ['def ticket(age):\n    if age > 18:\n        return 120\n    return 60','A ticket costs 120 for ages 18 and above, otherwise 60.',[[12,60],[17,60],[18,120],[30,120]],[[10,60],[19,120]]],
 ['def total(price, count):\n    return price + count','Multiply the unit price by the number of items.',[[3,4,12],[10,0,0],[2,7,14]],[[100,8,800]]],
 ['def fee(n):\n    return n > 5','Return true only for 5.',[[5,true],[3,false]],[[6,false]]]]
-function load(d){$('code').value=d.code;$('spec').value=d.spec;$('tests').value=JSON.stringify(d.tests);$('hiddenCases').value=JSON.stringify(d.hidden);$('mode').selectedIndex=d.ai?1:0;$('model').value=d.model||'qwen2.5-coder:1.5b';reset()}
+function load(d){$('code').value=d.code;$('spec').value=d.spec;$('tests').value=JSON.stringify(d.tests);$('hiddenCases').value=JSON.stringify(d.hidden);$('mode').selectedIndex=d.browserAI?2:d.ai?1:0;$('model').value=d.model||'qwen2.5-coder:1.5b';panels.forEach(renderRows);modeUI();reset()}
 function reset(){$('results').hidden=true;$('status').textContent=''}
 $('example').onchange=()=>{let [code,spec,tests,hidden]=examples[$('example').selectedIndex];load({code,spec,tests,hidden})}
 $('example').onchange()
@@ -55,7 +138,7 @@ async function post(path,data={}){
  if(hosted && path==='clear'){sessionStorage.removeItem('runs');return}
  let r=await fetch('/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}),v=await r.json()
  if(!r.ok)throw Error(v.error)
- if(hosted && path==='run' && data.action==='run'){
+ if(hosted && path==='run' && data.action==='run'&&!data.preview){
    let history=await post('history')
    history.unshift({id:(history[0]?.id||0)+1,date:new Date().toISOString().slice(0,19),data:{input:data,result:v}})
    sessionStorage.setItem('runs',JSON.stringify(history.slice(0,10)))
@@ -67,15 +150,15 @@ function save(name,s){let a=document.createElement('a');a.href=URL.createObjectU
 function show(d,r){
  let root=$('results');root.hidden=false;root.replaceChildren()
  let safe=r.checks.every(x=>x.ok),n=r.before.filter(x=>!x.ok).length
- element(root,'span',d.ai?'Ollama':'Rule search','tag')
+ element(root,'span',d.browserAI?'Browser AI':d.ai?'Model repair':'Rule search','tag')
  element(root,'h2',!safe?'Independent check failed · review required':r.patch?'Proposed fix · ready for review':n?'Unresolved':'Visible tests passed')
  element(root,'p',n+' original failures · '+r.attempts+' candidates tested · '+r.checks.length+' independent checks')
- let table=element(root,'table',''),head=element(table,'tr','')
+ let failure=r.before.find(x=>!x.ok);if(failure)element(root,'p','Input '+failure.args.join(', ')+' returned '+failure.actual+' instead of '+failure.expected+'. '+(r.ranking.length?'Check line '+r.ranking[0][0]+' first.':''));let table=element(root,'table',''),head=element(table,'tr','')
  for(let s of ['Input','Expected','Original','Candidate','Set'])element(head,'th',s)
  function row(v,old,alt,type){let tr=element(table,'tr','');element(tr,'td',v.args.join(', '));element(tr,'td',v.expected);for(let x of [old,alt])element(tr,'td',x?String(x.actual):'—',x?(x.ok?'good':'bad'):'');element(tr,'td',type)}
  r.before.forEach((x,i)=>row(x,x,r.after[i],'Visible'));r.checks.forEach(x=>row(x,r.patch?null:x,r.patch?x:null,'Independent'))
  if(r.ranking.length)element(root,'p','Most suspicious lines (Ochiai)  ·  '+r.ranking.slice(0,5).map(([i,s])=>'L'+i+'   '+s).join('   /   '))
- element(root,'p',r.reason)
+ element(root,'p',r.reason);if(r.patch&&!r.checks.length)element(root,'p','No independent checks supplied. Add unseen inputs before relying on this fix.','bad')
  if(r.patch){let cols=element(root,'section','');for(let [name,s] of [['Original',d.code],['Suggested change',r.patch]]){let cell=element(cols,'div','');cell.style.minWidth='0';element(cell,'b',name);element(cell,'pre',s)}
  if(safe)element(root,'button','Approve & download .py','primary').onclick=()=>save('corrected.py',r.patch)}
  element(root,'button','Export report').onclick=()=>save('report.json',JSON.stringify({input:d,result:r},null,2))
@@ -85,9 +168,9 @@ function show(d,r){
 async function execute(action){
  reset();let status=$('status');status.textContent='Working…';$('run').disabled=$('generate').disabled=true
  try{let d={action,code:val('code'),spec:val('spec'),ai:$('mode').selectedIndex===1,model:val('model')}
- if(action==='run'){d.tests=JSON.parse(val('tests'));d.hidden=JSON.parse(val('hiddenCases')||'[]')}
- let r=await post('run',d);status.textContent=''
- if(action==='generate'){$('tests').value=JSON.stringify(r.cases);status.textContent='Drafted locally. Check expected results and remove any duplicate inputs before running.'}else show(d,r)
+ if(action==='run'){d.tests=collect('tests');d.hidden=collect('hiddenCases');if(!d.tests.length)throw Error('Add a visible test first.')}
+ let r=val('mode')==='browser'?await browserRun(d):await post('run',d);status.textContent=''
+ if(action==='generate'){$('tests').value=JSON.stringify(r.cases);renderRows('tests');status.textContent='Drafted locally. Check expected results and remove any duplicate inputs before running.'}else show(d,r)
  }catch(e){status.textContent=e.message}finally{$('run').disabled=$('generate').disabled=false}
 }
 $('run').onclick=()=>execute('run');$('generate').onclick=()=>execute('generate')

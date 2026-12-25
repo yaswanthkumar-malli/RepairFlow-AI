@@ -19,6 +19,10 @@ Extract the ZIP first. Use Python 3.11+ with no third-party packages required. O
 
 ## Generative AI
 
+On the website, choose **Browser AI · Qwen** for optional WebGPU inference. The first request downloads roughly a gigabyte from a third-party model host. Draft tests from the requirement, review the outputs, and choose Run & repair. The model runs on your device. The application sends code, tests and the proposed change to the backend for verification. Use teaching examples only. Devices without WebGPU can use rule search. The separate hosted provider is optional.
+
+For the ticket example, **Draft threshold tests** uses a fixed English number pattern. It is deterministic and replaces both sets of examples. Adjust the independent cases before a real evaluation. Browser AI receives no independent examples and makes one proposed repair. A failed independent test blocks export of the patch.
+
 With Ollama installed locally, run `ollama pull qwen2.5-coder:1.5b` and ensure Ollama is running. This downloads model weights separately. Set the model field to another installed coding model if preferred. **Draft with AI** uses the function signature and requirement and replaces the visible cases. Check every expected result. Select **Local AI · Ollama** for model-generated fixes. Local inference sends source, visible cases and failure feedback to localhost:11434 with at most three attempts. Model availability, accuracy and speed depend on the computer. The default offline search is deterministic and does not interpret natural language.
 
 ## Design and scope
