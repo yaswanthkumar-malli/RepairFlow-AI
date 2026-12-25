@@ -82,7 +82,7 @@ async function infer(prompt){
  if(!llm){
   $('status').textContent='Starting the browser model…'
   const lib=await import('https://esm.run/@mlc-ai/web-llm@0.2.79')
-  llm=await lib.CreateMLCEngine('Qwen2.5-0.5B-Instruct-q4f32_1-MLC',{initProgressCallback:x=>$('status').textContent=x.text})
+  llm=await lib.CreateMLCEngine('Qwen2.5-0.5B-Instruct-q4f32_1-MLC',{appConfig:{...lib.prebuiltAppConfig,useIndexedDBCache:true},initProgressCallback:x=>$('status').textContent=x.text})
  }
  if(!prompt)return
  $('status').textContent='Generating with Qwen on this device…'
@@ -133,7 +133,7 @@ $('connect').onclick=async()=>{
  localReady=(await post('ollama',{model:val('model')})).ready
  if(localReady)$('mode').value='ollama'
  }
- }catch(e){$('status').textContent=e.message}finally{busy=false;modeUI()}
+ }catch(e){$('status').textContent='Could not connect. '+e.message+' Use Rule search for the offline baseline.';$('mode').value='rules'}finally{busy=false;modeUI()}
 }
 $('mode').onchange=modeUI;modeUI()
 if(!hosted)post('ollama',{model:val('model')}).then(r=>{localReady=r.ready;modeUI()}).catch(()=>{})
@@ -164,7 +164,7 @@ function save(name,s){let a=document.createElement('a');a.href=URL.createObjectU
 function show(d,r){
  openWork();step(d.preview?2:3);let root=$('results');root.hidden=false;root.replaceChildren()
  let safe=r.checks.every(x=>x.ok),n=r.before.filter(x=>!x.ok).length
- element(root,'span',d.browserAI?'Browser AI':d.ai?'Model repair':'Rule search','tag')
+ element(root,'span',d.preview?'Test runner':d.browserAI?'Browser AI':d.ai?'Model repair':'Rule search','tag')
  element(root,'h2',d.preview&&n?'Test failure found':!safe?'Hidden check failed · repair rejected':r.patch?'Proposed fix · ready for review':n?'Unresolved':'Visible tests passed')
  element(root,'p',n+' original failure(s) · '+r.attempts+' candidates tested')
  
@@ -198,7 +198,7 @@ async function execute(action){
  try{let d={action,code:val('code'),spec:val('spec'),ai:$('mode').selectedIndex===1,model:val('model')}
  if(action!=='generate'){d.preview=action==='preview';d.tests=collect('tests');d.hidden=collect('hiddenCases');if(!d.tests.length)throw Error('Add a visible test first.')}
  
- if(!d.preview&&val('mode')!=='rules'&&$('generate').disabled&&!(val('mode')==='browser'?llm:localReady))throw Error('Connect your AI model first, or choose Rule search.')
+ if(!d.preview&&val('mode')!=='rules'&&!(val('mode')==='browser'?llm:localReady))throw Error('Connect your AI model first, or choose Rule search.')
  d.browserAI=val('mode')==='browser'
  let r=d.preview?await post('run',{...d,browserAI:false,ai:false}):d.browserAI?await browserRun(d):await post('run',d);status.textContent=''
  if(action==='generate'){$('tests').value=JSON.stringify(r.cases);renderRows('tests');status.textContent='Drafted locally. Check expected results and remove any duplicate inputs before running.'}else show(d,r)
