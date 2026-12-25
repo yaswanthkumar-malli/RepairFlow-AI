@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RepairFlow AI · Workbench</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#162d35;background:#f3f5f6;font:14px/1.5 system-ui}nav,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}nav{background:#102832;color:white;padding:15px 5%}strong{font-size:19px;letter-spacing:-.6px}i{font-style:normal;color:#6ce5bb}main{width:90%;max-width:1280px;margin:28px auto}h1{font-size:30px;letter-spacing:-1px;margin:0}h2{margin:0;font-size:17px}p{margin:7px 0 16px;color:#526875}button,select,input,textarea{font:inherit;color:inherit;border:1px solid #cfd9dd;border-radius:8px;background:white;padding:8px 12px}button,select{cursor:pointer;font-weight:600;font-size:13px}button:hover{border-color:#17846e}button:disabled{opacity:.5;cursor:wait}.primary{background:#076d5c;color:white;border-color:transparent;padding:11px 19px}section{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:20px 0}article{background:white;border:1px solid #dce3e6;border-radius:14px;padding:21px;min-width:0}label{display:block;font-weight:600;margin:14px 0 6px}textarea,pre{width:100%;font:14px/1.6 Consolas,monospace;background:#f7f9fa;resize:vertical;tab-size:4;overflow:auto}#code,pre{background:#142d39;color:#b0f3db;border:0;border-radius:9px;padding:16px;min-height:154px}#spec{background:white;font:14px system-ui}small{color:#5b707b}#status{color:#9e3621;white-space:pre-wrap}.good{color:#077157}.bad{color:#af3929}table{width:100%;text-align:left;border-collapse:collapse;margin:12px 0 20px}td,th{border-bottom:1px solid #e3eaed;padding:9px}th{font-size:12px;color:#536775}.tag{color:#056655;background:#dff5ee;border-radius:20px;padding:4px 10px;font-size:12px;font-weight:700}nav button{color:#18343e}summary{cursor:pointer}#history button{margin:5px}a{color:#066c5a}input{max-width:100%}@media(max-width:850px){section{grid-template-columns:1fr}main{width:94%}article{padding:14px}td,th{padding:5px}#results{overflow:auto}}
+</style>
+<nav><strong><i>⟲</i> RepairFlow <i>AI</i></strong><div class="row"><span>Local workspace</span><button onclick="historyList()">Run history</button></div></nav>
+<main><div id="history"></div>
+<div class="row"><h1>Repair workbench</h1><select id="example" aria-label="Load example"><option>Example · Ticket price</option><option>Example · Cart total</option><option>Example · False fix</option></select></div>
+<p>Check a Python function against its requirements. Review each change before exporting it.</p>
+<details style="margin-bottom:12px"><summary>Import project from GitHub or ZIP</summary>
+<p>Read a public repository or local project archive up to 5 MB. Choose one supported function to test.</p>
+<input id="repo" placeholder="owner/repository"><input id="ref" value="main" size="9"><button onclick="project()">Load GitHub</button> or <input type="file" accept=".zip" id="zip">
+<p id="msg"></p><select id="pick" hidden style="max-width:100%"></select></details>
+<section><article><div class="row"><h2>01　Source function</h2><button onclick="$('file').click()">Import .py</button><input type="file" id="file" accept=".py" hidden></div>
+<label for="spec">Expected behavior</label><textarea id="spec" rows="2"></textarea>
+<label for="code">Python</label><textarea id="code" spellcheck="false" rows="6"></textarea>
+<small>One function · integers and booleans · no imports, calls or loops</small>
+<details><summary>Supported syntax</summary>Use plain arguments, assignments, if / else, return, comparisons, + − * // %, and boolean expressions. Use a single function per file. Exports contain only the proposed function.</details>
+</article><article><div class="row"><h2>02　Test cases</h2><button id="generate">Draft with AI</button></div>
+<label for="tests">Visible tests</label><textarea id="tests" rows="3"></textarea>
+<small>Each row is [input, …, expected]. Use JSON numbers or true / false.</small>
+<label for="hiddenCases">Independent checks</label><textarea id="hiddenCases" rows="2"></textarea>
+<small>Reserved for verification. Never sent to the model.</small>
+<div class="row" style="margin-top:18px"><select id="mode"><option>Offline · rule search</option><option>Local AI · Ollama</option></select><button class="primary" id="run">Run &amp; repair →</button></div>
+<details><summary>Model settings</summary><p>AI drafting and repair need Ollama running locally. Review generated expectations before running. Rule search uses only the test cases.</p><input id="model" value="qwen2.5-coder:1.5b"></details></article></section>
+<div id="status" role="status"></div><article id="results" hidden></article>
+<small>The latest 10 runs, including code and tests, are stored locally. Open Run history to clear them.</small>
+</main>
+<script>
+const $=id=>document.getElementById(id),val=id=>$(id).value
+const examples=[
+['def ticket(age):\n    if age > 18:\n        return 120\n    return 60','A ticket costs 120 for ages 18 and above, otherwise 60.',[[12,60],[17,60],[18,120],[30,120]],[[10,60],[19,120]]],
+['def total(price, count):\n    return price + count','Multiply the unit price by the number of items.',[[3,4,12],[10,0,0],[2,7,14]],[[100,8,800]]],
+['def fee(n):\n    return n > 5','Return true only for 5.',[[5,true],[3,false]],[[6,false]]]]
+function load(d){$('code').value=d.code;$('spec').value=d.spec;$('tests').value=JSON.stringify(d.tests);$('hiddenCases').value=JSON.stringify(d.hidden);$('mode').selectedIndex=d.ai?1:0;$('model').value=d.model||'qwen2.5-coder:1.5b';reset()}
+function reset(){$('results').hidden=true;$('status').textContent=''}
+$('example').onchange=()=>{let [code,spec,tests,hidden]=examples[$('example').selectedIndex];load({code,spec,tests,hidden})}
+$('example').onchange()
+$('file').onchange=async e=>{let f=e.target.files[0];if(f)load({code:await f.text(),spec:'',tests:[],hidden:[]})}
+document.querySelector('section').oninput=reset
+async function post(path,data={}){
+ let r=await fetch('/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}),v=await r.json()
+ if(!r.ok)throw Error(v.error);return v
+}
+function element(parent,tag,s,cls=''){let e=document.createElement(tag);e.textContent=s;e.className=cls;parent.append(e);return e}
+function save(name,s){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s]));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function show(d,r){
+ let root=$('results');root.hidden=false;root.replaceChildren()
+ let safe=r.checks.every(x=>x.ok),n=r.before.filter(x=>!x.ok).length
+ element(root,'span',d.ai?'Ollama':'Rule search','tag')
+ element(root,'h2',!safe?'Independent check failed · review required':r.patch?'Proposed fix · ready for review':n?'Unresolved':'Visible tests passed')
+ element(root,'p',n+' original failures · '+r.attempts+' candidates tested · '+r.checks.length+' independent checks')
+ let table=element(root,'table',''),head=element(table,'tr','')
+ for(let s of ['Input','Expected','Original','Candidate','Set'])element(head,'th',s)
+ function row(v,old,alt,type){let tr=element(table,'tr','');element(tr,'td',v.args.join(', '));element(tr,'td',v.expected);for(let x of [old,alt])element(tr,'td',x?String(x.actual):'—',x?(x.ok?'good':'bad'):'');element(tr,'td',type)}
+ r.before.forEach((x,i)=>row(x,x,r.after[i],'Visible'));r.checks.forEach(x=>row(x,r.patch?null:x,r.patch?x:null,'Independent'))
+ if(r.ranking.length)element(root,'p','Most suspicious lines (Ochiai)  ·  '+r.ranking.slice(0,5).map(([i,s])=>'L'+i+'   '+s).join('   /   '))
+ element(root,'p',r.reason)
+ if(r.patch){let cols=element(root,'section','');for(let [name,s] of [['Original',d.code],['Suggested change',r.patch]]){let cell=element(cols,'div','');cell.style.minWidth='0';element(cell,'b',name);element(cell,'pre',s)}
+ if(safe)element(root,'button','Approve & download .py','primary').onclick=()=>save('corrected.py',r.patch)}
+ element(root,'button','Export report').onclick=()=>save('report.json',JSON.stringify({input:d,result:r},null,2))
+ element(root,'button','Export pytest tests').onclick=()=>save('test_corrected.py','from corrected import '+d.code.match(/def\s+(\w+)/)[1]+'\n\n'+[...d.tests,...d.hidden].map((a,i)=>'def test_case_'+i+'():\n    assert '+d.code.match(/def\s+(\w+)/)[1]+'('+a.slice(0,-1).join(', ')+') == '+a.at(-1)).join('\n\n').replace(/\btrue\b/g,'True').replace(/\bfalse\b/g,'False')+'\n')
+ root.scrollIntoView({behavior:'smooth'})
+}
+async function execute(action){
+ reset();let status=$('status');status.textContent='Working…';$('run').disabled=$('generate').disabled=true
+ try{let d={action,code:val('code'),spec:val('spec'),ai:$('mode').selectedIndex===1,model:val('model')}
+ if(action==='run'){d.tests=JSON.parse(val('tests'));d.hidden=JSON.parse(val('hiddenCases')||'[]')}
+ let r=await post('run',d);status.textContent=''
+ if(action==='generate'){$('tests').value=JSON.stringify(r.cases);status.textContent='Drafted locally. Check expected results and remove any duplicate inputs before running.'}else show(d,r)
+ }catch(e){status.textContent=e.message}finally{$('run').disabled=$('generate').disabled=false}
+}
+$('run').onclick=()=>execute('run');$('generate').onclick=()=>execute('generate')
+async function historyList(){let h=$('history');h.replaceChildren();let rows=await post('history');element(h,'b',rows.length?'Recent runs (UTC)':'No saved runs')
+ for(let x of rows)element(h,'button','#'+x.id+' '+x.date).onclick=()=>{load(x.data.input);show(x.data.input,x.data.result)}
+ if(rows.length)element(h,'button','Clear history').onclick=async()=>{if(confirm('Delete all saved runs?')){await post('clear');historyList()}}
+ element(h,'button','Close').onclick=()=>h.replaceChildren()}
+async function project(file){
+ let pick=$('pick');pick.hidden=true;$('msg').textContent='Reading project…'
+ try{
+ let list=file?await (await fetch('/archive',{method:'POST',headers:{'Content-Type':'application/json'},body:file})).json():await post('github',{repo:val('repo'),ref:val('ref')})
+ if(list.error)throw Error(list.error)
+ pick.replaceChildren(new Option('Choose a function',''),...list.map((v,i)=>new Option(v.label,i)))
+ pick.onchange=()=>{if(pick.value!=='')load({...list[pick.value],tests:[],hidden:[]})}
+ pick.hidden=false;$('msg').textContent=list.length+' supported functions. Add expected behavior and test cases after selection.'
+ }catch(e){$('msg').textContent=e.message}
+}
+$('zip').onchange=e=>project(e.target.files[0])
+</script></html>
