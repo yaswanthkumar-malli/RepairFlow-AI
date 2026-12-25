@@ -28,7 +28,7 @@
 <details><summary>Import a public GitHub project or ZIP</summary><p>Use sample projects only. Files are processed on the server. Select one supported function from an archive under 4 MB.</p><input id="repo" placeholder="owner/repository"><input id="ref" value="main" size="9"><button onclick="project()">Load GitHub</button> or <input type="file" accept=".zip" id="zip"><input id="search" placeholder="Search functions by task, file or name" hidden><p id="msg"></p><select id="pick" hidden style="max-width:100%"></select></details>
 <section><article><div class="row"><h2>Source function</h2><button onclick="$('file').click()">Import .py</button><input type="file" id="file" accept=".py" hidden></div>
 <label for="spec">Expected behavior</label><textarea id="spec" rows="2"></textarea>
-<label for="code">Python</label><label for="language">Language</label><select id="language"><option value="python">Python</option><option value="java">Java</option><option value="javascript">JavaScript</option></select><p>Java and JavaScript support one named scalar function, braced if/else, comparisons and scalar returns. Rule repair only. No loops, calls or arithmetic.</p><textarea id="code" spellcheck="false" rows="6"></textarea>
+<label for="code">Source code</label><label for="language">Language</label><select id="language"><option value="python">Python</option><option value="java">Java</option><option value="javascript">JavaScript</option></select><p>Java and JavaScript support one named scalar function, braced if/else, comparisons and scalar returns. Rule search and AI candidates are checked in a bounded interpreter. No loops, calls or arithmetic.</p><textarea id="code" spellcheck="false" rows="6"></textarea>
 <label for="mode">Repair method</label><select id="mode"><option value="rules">Rule search · baseline</option><option value="ollama">Ollama · local AI</option></select>
 <small id="aiState"></small><button id="connect">Connect AI</button> <button id="generate" disabled>Draft with AI</button>
 <p id="modelHint"></p><input id="model" value="qwen2.5-coder:1.5b" hidden>
@@ -144,7 +144,7 @@ async function browserRun(d){
   let choices=(['>','<','>=','<=','==','!='].includes(prior)?['>=','<=','==','!=','>','<']:['*','+','-','//','%']).filter(x=>x!==prior)
   let feedback=failing,ranking=[]
   for(let attempt=0;attempt<2;attempt++){
-   let v=await infer('Replace the incorrect Python operator. '+d.spec+'\n'+d.code+'\n'+feedback+'\nChoose the correct replacement from '+choices.join(' or ')+'. Output JSON with key operator.',{type:'object',properties:{operator:{type:'string',enum:choices}},required:['operator'],additionalProperties:false})
+   let v=await infer('Replace the incorrect '+d.language+' operator. '+d.spec+'\n'+d.code+'\n'+feedback+'\nChoose the correct replacement from '+choices.join(' or ')+'. Output JSON with key operator.',{type:'object',properties:{operator:{type:'string',enum:choices}},required:['operator'],additionalProperties:false})
    if(!choices.includes(v.operator))throw Error('Invalid operator from model.')
    const proposal=d.code.slice(0,token.index)+v.operator+d.code.slice(token.index+prior.length)
    const check=await post('run',{...d,code:proposal,hidden:[],browserAI:false,preview:true})
@@ -158,7 +158,7 @@ async function browserRun(d){
    choices=choices.filter(x=>x!==v.operator)
   }
  }
- let v=await infer('Repair the Python function. Return JSON {"code":"def ..."} using the same signature. '+d.spec+'\n'+d.code+'\n'+failing)
+ let v=await infer('Repair the '+d.language+' function. Return JSON with a code string using the exact same signature and supported syntax. '+d.spec+'\n'+d.code+'\n'+failing)
  if(typeof v.code!=='string')throw Error('No usable code generated. Please retry.')
  return post('run',{...d,browserAI:true,proposal:v.code})
 }

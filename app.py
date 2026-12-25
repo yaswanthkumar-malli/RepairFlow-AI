@@ -35,6 +35,7 @@ async def endpoint(action:str,request:Request):
         if action=='github':
             return await run_in_threadpool(scan,await run_in_threadpool(github,data['repo'],data['ref']))
         if data.get('ai') or data.get('action')=='generate':
+            if data.get('aiConsent') is not True:raise ValueError('Consent is required before sending data to hosted AI.')
             if not enabled:raise ValueError('Hosted AI is not configured. Choose rule search.')
             data['model']=os.environ['REPAIRFLOW_MODEL']
         return await run_in_threadpool(process,data)

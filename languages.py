@@ -42,8 +42,30 @@ def process(data, engine):
     language=data.get('language','python')
     if language=='python': return engine(data)
     normalized=normalize(data['code'],language)
-    if data.get('ai') or data.get('browserAI') or data.get('action')=='generate':
-        raise ValueError('AI generation for Java/JavaScript is pending. Use rule search and independent tests.')
+    if data.get('action')=='generate':
+        return engine(dict(data,code=normalized,language='python'))
+    if data.get('ai') or data.get('browserAI'):
+        import ast
+        from engine import ask, parse
+        proposal=data.get('proposal')
+        if data.get('ai'):
+            if data.get('aiConsent') is not True:
+                raise ValueError('Explicit consent is required before sending code to an AI service.')
+            import json
+            reply=ask('Repair this '+language+' scalar decision function. Preserve the exact signature. Use only braced if/else, comparisons and scalar returns. Return JSON with a code string. '+json.dumps({'source':data['code'],'requirement':data.get('spec',''),'visible_tests':data['tests']}),data.get('model','qwen2.5-coder:1.5b'))
+            proposal=reply.get('code')
+        if not isinstance(proposal,str): raise ValueError('AI returned no usable code')
+        if proposal.split('{',1)[0].split()!=data['code'].split('{',1)[0].split():
+            raise ValueError('AI changed the function signature')
+        candidate=normalize(proposal,language)
+        original_fn=parse(normalized); candidate_fn=parse(candidate)
+        if original_fn.name!=candidate_fn.name or ast.dump(original_fn.args)!=ast.dump(candidate_fn.args):
+            raise ValueError('AI changed the function signature')
+        result=engine(dict(data,code=normalized,proposal=candidate,ai=False,browserAI=True,language='python'))
+        if result.get('patch'): result['patch']=proposal
+        result['language']=language
+        result['independentPassed']=bool(result.get('checks')) and all(row['ok'] for row in result['checks'])
+        return result
     result=engine(dict(data,code=normalized,language='python'))
     # Return a repair in the original language by verifying each single comparison edit.
     if result.get('patch'):
