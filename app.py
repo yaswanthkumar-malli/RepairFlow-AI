@@ -1,55 +1,42 @@
-import json,sqlite3,webbrowser,threading,os
+"""Stateless Vercel entrypoint. No user data is stored on the server."""
+import json
+import os
 from pathlib import Path
-from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
+from fastapi import FastAPI, Request
+from fastapi.responses import HTMLResponse,JSONResponse
+from starlette.concurrency import run_in_threadpool
 from engine import process
-from contextlib import closing
 from projects import scan,github
 
-ROOT=Path(__file__).resolve().parent
-PORT=int(os.environ.get("REPAIRFLOW_PORT",8765))
-URL=f"http://127.0.0.1:{PORT}"
+app=FastAPI(docs_url=None,redoc_url=None,openapi_url=None)
+page=Path(__file__).with_name("index.html").read_text(encoding='utf8')
+enabled=bool(os.getenv('REPAIRFLOW_MODEL') and os.getenv('REPAIRFLOW_AI_URL') and os.getenv('REPAIRFLOW_KEY'))
 
-class Handler(BaseHTTPRequestHandler):
-    def send(self,data,status=200):
-        raw=data if isinstance(data,bytes) else json.dumps(data).encode()
-        self.send_response(status)
-        self.send_header("Content-Type","text/html; charset=utf-8" if isinstance(data,bytes) else "application/json")
-        self.send_header("Content-Security-Policy","default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'")
-        self.send_header("Cache-Control","no-store")
-        self.send_header("Content-Length",str(len(raw)))
-        self.end_headers()
-        self.wfile.write(raw)
-    def do_GET(self):
-        if self.path=='/':return self.send((ROOT/'index.html').read_bytes())
-        self.send_error(404)
-    def do_POST(self):
-        if self.headers.get('Origin')!=URL or self.headers.get('Content-Type')!='application/json':
-            return self.send({'error':'Open '+URL},403)
-        try:
-            n=int(self.headers['Content-Length'])
-            if self.path=='/archive' and 0<n<=5000000:
-                return self.send(scan(self.rfile.read(n)))
-            if not 0<n<=50000:raise ValueError("Input too large")
-            d=json.loads(self.rfile.read(n))
-            if self.path=='/github':
-                return self.send(scan(github(d['repo'],d['ref'])))
-            with closing(sqlite3.connect(ROOT/'runs.sqlite')) as db, db:
-                db.execute("CREATE TABLE IF NOT EXISTS runs(id INTEGER PRIMARY KEY,stamp TEXT DEFAULT CURRENT_TIMESTAMP, data TEXT)")
-                if self.path=='/history':
-                    result=[dict(id=i,date=s,data=json.loads(v)) for i,s,v in db.execute("SELECT * FROM runs ORDER BY id DESC LIMIT 10")]
-                elif self.path=='/clear':
-                    db.execute("DELETE FROM runs")
-                    result={}
-                elif self.path=='/run':result=process(d)
-                else:raise ValueError("Unknown endpoint")
-                if self.path=='/run' and d.get('action')!='generate':
-                    db.execute("INSERT INTO runs(data) VALUES (?)",(json.dumps(dict(input=d,result=result)),))
-                    db.execute("DELETE FROM runs WHERE id NOT IN (SELECT id FROM runs ORDER BY id DESC LIMIT 10)")
-            self.send(result)
-        except Exception as e:self.send({'error':str(e)},400)
+@app.get('/')
+def homepage():
+    return HTMLResponse(page.replace('const hosted=false,cloud=false','const hosted=true,cloud='+json.dumps(enabled)),
+                        headers={'Cache-Control':'no-store','X-Frame-Options':'DENY'})
 
-if __name__=='__main__':
-    server=ThreadingHTTPServer(('127.0.0.1',PORT),Handler)
-    print("RepairFlow AI running at",URL,flush=True)
-    if '--open' in __import__('sys').argv:threading.Timer(.5,webbrowser.open,args=[URL]).start()
-    server.serve_forever()
+@app.get('/health')
+def health():
+    return {'status':'ok','ai':enabled,'revision':os.getenv('VERCEL_GIT_COMMIT_SHA','development')[:10]}
+
+@app.post('/{action}')
+async def endpoint(action:str,request:Request):
+    if action not in ('run','github','archive'):
+        return JSONResponse({'error':'Unknown action'},404)
+    try:
+        raw=await request.body()
+        if len(raw)>(4000000 if action=='archive' else 50000):raise ValueError('Input too large')
+        if action=='archive':return await run_in_threadpool(scan,raw)
+        data=json.loads(raw)
+        if action=='github':
+            return await run_in_threadpool(scan,await run_in_threadpool(github,data['repo'],data['ref']))
+        if data.get('ai') or data.get('action')=='generate':
+            if not enabled:raise ValueError('Hosted AI is not configured. Choose rule search.')
+            data['model']=os.environ['REPAIRFLOW_MODEL']
+        return await run_in_threadpool(process,data)
+    except (ValueError,SyntaxError) as exc:
+        return JSONResponse({'error':str(exc)[:240]},400)
+    except Exception:
+        return JSONResponse({'error':'Check your inputs, file or public repository and try again.'},400)

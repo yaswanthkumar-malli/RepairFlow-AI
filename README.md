@@ -2,9 +2,15 @@
 
 A local workbench for finding and fixing functional mistakes in small Python functions. Compare an offline operator search with an optional local language model. Review the original, candidate and withheld checks before downloading a change.
 
+## Vercel website
+
+Import the private GitHub repo with the FastAPI preset and the repository root. Set production to main, using the default build settings. The site exposes /health with the deployed revision and AI availability. Each connected main push should trigger a deployment. The app stores history only in the browser tab. Use sample inputs only on hosted sites.
+
+Hosted rule search works without a key. For optional hosted AI, restrict site access first and set REPAIRFLOW_AI_URL (full HTTPS chat completions endpoint supporting JSON), REPAIRFLOW_MODEL and REPAIRFLOW_KEY in Vercel server environment variables, then redeploy. Requests can incur costs depending on the provider. Never put keys in Git. Without those variables the hosted UI hides model actions. Local Ollama is independent.
+
 ## Run
 
-Extract the ZIP first. Use Python 3.11+ with no third-party packages required. On Windows double-click Start.cmd. Else run `python app.py --open` from the project directory. Visit http://127.0.0.1:8765 and stop the server with Ctrl+C.
+Extract the ZIP first. Use Python 3.11+ with no third-party packages required. On Windows double-click Start.cmd. Else run `python local_server.py --open` from the project directory. Visit http://127.0.0.1:8765 and stop the server with Ctrl+C.
 
 1. Keep the Ticket price example and click **Run & repair**. The original fails at age 18. Check the comparison operator and the two independent checks before approving the download.
 2. Select **False fix** and run again. A plausible repair fails at 6. The download is blocked. This illustrates why independent checks matter.

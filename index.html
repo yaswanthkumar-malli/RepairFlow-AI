@@ -28,7 +28,18 @@
 <small>The latest 10 runs, including code and tests, are stored locally. Open Run history to clear them.</small>
 </main>
 <script>
+const hosted=false,cloud=false
 const $=id=>document.getElementById(id),val=id=>$(id).value
+if(hosted){
+ document.querySelector('nav span').textContent='Web workspace'
+ $('mode').options[0].textContent='Rule search'
+ $('mode').options[1].textContent='Hosted AI'
+ $('mode').hidden=$('generate').hidden=!cloud
+ $('model').closest('details').hidden=true
+ document.querySelector('main>p').textContent='Use sample code only. Inputs are processed on the server. History lasts for this browser tab.'+(cloud?' AI requests share code and visible tests with the configured model provider.':' Rule search is active. Hosted AI is disabled.')
+ document.querySelector('main>small').textContent='Last 10 runs saved in this tab. Clear them under Run history.'
+ document.querySelector('main>details p').textContent='Choose a public GitHub repository or ZIP under 4 MB. Select a supported function to test.'
+}
 const examples=[
 ['def ticket(age):\n    if age > 18:\n        return 120\n    return 60','A ticket costs 120 for ages 18 and above, otherwise 60.',[[12,60],[17,60],[18,120],[30,120]],[[10,60],[19,120]]],
 ['def total(price, count):\n    return price + count','Multiply the unit price by the number of items.',[[3,4,12],[10,0,0],[2,7,14]],[[100,8,800]]],
@@ -40,8 +51,16 @@ $('example').onchange()
 $('file').onchange=async e=>{let f=e.target.files[0];if(f)load({code:await f.text(),spec:'',tests:[],hidden:[]})}
 document.querySelector('section').oninput=reset
 async function post(path,data={}){
+ if(hosted && path==='history')return JSON.parse(sessionStorage.getItem('runs')||'[]')
+ if(hosted && path==='clear'){sessionStorage.removeItem('runs');return}
  let r=await fetch('/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}),v=await r.json()
- if(!r.ok)throw Error(v.error);return v
+ if(!r.ok)throw Error(v.error)
+ if(hosted && path==='run' && data.action==='run'){
+   let history=await post('history')
+   history.unshift({id:(history[0]?.id||0)+1,date:new Date().toISOString().slice(0,19),data:{input:data,result:v}})
+   sessionStorage.setItem('runs',JSON.stringify(history.slice(0,10)))
+ }
+ return v
 }
 function element(parent,tag,s,cls=''){let e=document.createElement(tag);e.textContent=s;e.className=cls;parent.append(e);return e}
 function save(name,s){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s]));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}

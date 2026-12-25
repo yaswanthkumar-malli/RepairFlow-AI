@@ -2,7 +2,7 @@ import io,json,unittest,zipfile,threading,tempfile
 from pathlib import Path
 from unittest.mock import patch
 import urllib.request
-import app,engine,projects
+import local_server as app,engine,projects
 
 sample=dict(code=Path('examples/tickets.py').read_text(),tests=[[17,60],[18,120],[26,120]],hidden=[[19,120],[9,60]])
 

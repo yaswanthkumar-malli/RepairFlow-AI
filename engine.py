@@ -4,7 +4,7 @@ import copy
 import json
 import math
 import operator as op
-import re
+import os
 import urllib.request
 
 OPS = {ast.Add:op.add, ast.Sub:op.sub, ast.Mult:op.mul, ast.FloorDiv:op.floordiv,
@@ -131,6 +131,15 @@ def variants(fn,ranking):
 
 
 def ask(prompt,model):
+    if os.getenv('REPAIRFLOW_AI_URL'):
+        url=os.environ['REPAIRFLOW_AI_URL']
+        if not url.startswith('https://'):raise ValueError('Hosted model URL requires HTTPS')
+        body=dict(model=model,messages=[{'role':'user','content':prompt}],temperature=0,
+                  max_tokens=1200,response_format={'type':'json_object'})
+        req=urllib.request.Request(url,json.dumps(body).encode(),{'Content-Type':'application/json',
+            'Authorization':'Bearer '+os.environ['REPAIRFLOW_KEY']})
+        with urllib.request.urlopen(req,timeout=30) as r:
+            return json.loads(json.load(r)['choices'][0]['message']['content'])
     payload=dict(model=model,prompt=prompt,format='json',stream=False,
                  options=dict(temperature=0,num_predict=1200))
     req=urllib.request.Request("http://127.0.0.1:11434/api/generate",json.dumps(payload).encode(),
