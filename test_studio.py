@@ -30,3 +30,11 @@ class Studio(unittest.TestCase):
         from test_phase import archive
         result=scan(archive({'example.py':'def f(n): return external(n)'}))
         self.assertTrue(result[0]['inspectOnly'])
+
+    def test_import_limits_and_order(self):
+        from projects import scan
+        from test_phase import archive
+        result=scan(archive({'a.py':'@wrap\ndef big(n): return n\ndef small(n): return n>1'}))
+        self.assertEqual(result[0]['name'],'small')
+        self.assertFalse(result[0]['limit'])
+        self.assertIn('Decorators',result[1]['limit'])

@@ -92,13 +92,16 @@ def scan(raw):
                 if not isinstance(fn,ast.FunctionDef):continue
                 source='\n'.join(src.splitlines()[fn.lineno-1:fn.end_lineno])
                 try:
-                    if fn.decorator_list:raise ValueError()
+                    limit=''
+                    if len(source)>6000:raise ValueError('Function exceeds the editor limit.')
+                    if fn.decorator_list:raise ValueError('Decorators require external behavior.')
                     parse(source)
                     target=items
-                except (SyntaxError,ValueError,RecursionError):
+                except (SyntaxError,ValueError,RecursionError) as exc:
+                    limit=str(exc)[:160] if isinstance(exc,ValueError) else "Unsupported syntax or nesting."
                     target=inspect_only
                 if len(target)<60:
-                    target.append(dict(name=fn.name,label=f'{f.filename} / {fn.name}',code=source[:6000],
+                    target.append(dict(limit=limit,name=fn.name,label=f'{f.filename} / {fn.name}',code=source[:6000],
                         spec=(ast.get_docstring(fn) or '')[:500],inspectOnly=target is inspect_only))
 
     items.extend(inspect_only[:60-len(items)])

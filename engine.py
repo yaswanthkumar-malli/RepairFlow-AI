@@ -159,6 +159,8 @@ def process(d):
         fn=parse(normalize(result['patch'],d.get('language','python')))
         from review import compare
         result['comparison']=compare(d,result)
+        from ranking import rank as prioritize
+        result['preferences']=prioritize(d,result['patch'],result['comparison']['options'])
         visible=d['tests']
         independent=d.get('hidden') or []
         # Measure sensitivity only after selection. Never rank using held-out data.
