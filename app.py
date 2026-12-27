@@ -10,6 +10,8 @@ from projects import scan,github
 
 app=FastAPI(docs_url=None,redoc_url=None,openapi_url=None)
 page=Path(__file__).with_name("index.html").read_text(encoding='utf8')
+examples=json.loads(Path(__file__).with_name('algorithm_examples.json').read_text(encoding='utf8'))
+page=page.replace('/*algorithmExamples*/[]',json.dumps(examples).replace('<',r'\u003c'))
 enabled=bool(os.getenv('REPAIRFLOW_MODEL') and os.getenv('REPAIRFLOW_AI_URL') and os.getenv('REPAIRFLOW_KEY'))
 
 from authentication import install

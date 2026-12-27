@@ -152,6 +152,14 @@ def ask(prompt,model):
 
 
 def process(d):
+    if d.get('language','python') in ('python','sql') and d.get('action')!='generate':
+        import algorithms
+        if d.get('language')=='sql':
+            return algorithms.process(d)
+        try:parse(d['code'])
+        except ValueError:return algorithms.process(d)
+        if any(type(v) not in (bool,int) for row in d['tests']+(d.get('hidden') or []) for v in row):
+            return algorithms.process(d)
     from languages import process as multilingual
     result=multilingual(d, process_python)
     if result.get('patch'):

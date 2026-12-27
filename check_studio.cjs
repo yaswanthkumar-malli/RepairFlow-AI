@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const vm = require('node:vm')
-const source = fs.readFileSync('index.html','utf8')
+const source = fs.readFileSync('index.html','utf8').replace('/*algorithmExamples*/[]',fs.readFileSync('algorithm_examples.json','utf8'))
 const part = (start,end)=>source.slice(source.indexOf(start),source.indexOf(end,source.indexOf(start)))
 const fields = {}
 function $(id){
@@ -35,3 +35,13 @@ $('language').value='java'
 $('language').onchange()
 assert.equal($('code').value,'custom source')
 console.log('6 views, 9 example switches and custom source preservation passed')
+
+for (let i=4;i<=10;i++){
+  const lang=i===10?'sql':'python'
+  $('language').value=lang
+  ctx.chooseExample(i,lang)
+  assert.equal($('example').selectedIndex,i)
+  assert.ok(JSON.parse($('tests').value).length>0)
+  assert.equal($('language').value,lang)
+}
+console.log('7 extended examples loaded')

@@ -63,24 +63,24 @@ main{width:100%;min-height:100svh}
 <p>Choose Browser AI and load Qwen to enable the diagnostic, patch and review agents. They share one local model. Rule search uses deterministic checks only. Independent cases stay outside the prompts.</p><div id="activity" aria-live="polite">No activity yet. Run tests in the workspace, then select Repair &amp; verify to start a repair.</div></details>
 <div class="steps"><b>1　Choose code</b><b>2　Run tests</b><b>3　Verify repair</b></div><div id="pulse" role="status"></div>
 <details id="repository"><summary>Import from public GitHub or ZIP</summary><p>Paste a public GitHub repository URL or upload a ZIP you can share with this server. Private links require a ZIP. Up to 4 MB, 500 entries and 1 MB of scanned source. Browse up to 60 Python functions, Java methods or named JavaScript functions. Test discovery and caller analysis currently cover Python only. Only entries marked Test can run.</p><button onclick="project(null,true)">Try multi-file example</button> <input id="repo" placeholder="https://github.com/owner/repository" aria-label="GitHub repository"><input id="ref" placeholder="Default branch" aria-label="Branch or commit" size="14"><button onclick="project()">Load GitHub</button> or <input type="file" accept=".zip" id="zip"><input id="search" placeholder="Search functions by task, file or name" hidden><p id="msg" role="status"></p><div id="inventory"></div><div id="suite"></div><div id="impact"></div><select id="pick" hidden style="max-width:100%"></select></details>
-<section><article><div class="row"><h2>Source function</h2><button onclick="$('file').click()">Import function</button><input type="file" id="file" accept=".py,.java,.js" hidden></div>
+<section><article><div class="row"><h2>Source function</h2><button onclick="$('file').click()">Import function</button><input type="file" id="file" accept=".py,.java,.js,.sql" hidden></div>
 <label for="spec">Expected behavior</label><textarea id="spec" rows="2"></textarea>
-<label for="language">Language</label><select id="language"><option value="python">Python</option><option value="java">Java</option><option value="javascript">JavaScript</option></select><small id="syntax"></small><label for="code">Source code</label><textarea id="code" spellcheck="false" rows="6"></textarea>
+<label for="language">Language</label><select id="language"><option value="python">Python</option><option value="java">Java</option><option value="javascript">JavaScript</option><option value="sql">SQL / sample orders</option></select><small id="syntax"></small><label for="code">Source code</label><textarea id="code" spellcheck="false" rows="6"></textarea>
 <label for="mode">Repair method</label><select id="mode"><option value="rules">Rule search · baseline</option><option value="ollama">Ollama · local AI</option></select>
 <p id="loader" role="status"></p><small id="aiState"></small><button id="connect">Connect AI</button> <button id="generate" disabled>Draft with AI</button>
 <p id="modelHint"></p><input id="model" value="qwen2.5-coder:1.5b" hidden>
 </article><article><div class="row"><h2>Test cases</h2><button onclick="boundaries()">Draft threshold tests</button></div>
-<label>Visible tests</label><small>Inputs are function arguments. Expected output is the correct answer you supply. For the ticket example, age 18 should cost 120.</small><textarea id="tests"></textarea><small>Separate inputs with commas. Use integers or true / false.</small>
+<label>Visible tests</label><small>Enter arguments in order. Expected output is the correct answer you supply.</small><textarea id="tests"></textarea><small>Separate arguments with commas. Examples: [2,4,6], 4 or {"tea":3}, "tea".</small>
 <label>Hidden checks</label><textarea id="hiddenCases"></textarea><small>Used only to verify a fix. Never sent to the model.</small>
 <p>Review the expected outputs before testing.</p><button class="primary" id="run">Run tests →</button></article></section>
-<div id="status" role="status"></div></div><div id="evidence"><small id="emptyReport">No current report. Run a test in the workspace to compare expected and actual values.</small></div><article id="results" hidden></article></div>
+<div id="status" role="status"></div></div><div id="evidence"><small id="emptyReport">No current report. Run a test in the workspace to compare expected and actual values.</small><article id="results" hidden></article></div>
 <small id="privacy"></small></div>
 </main><script>
 const hosted=false,cloud=false
 const $=id=>document.getElementById(id),val=id=>$(id).value
 
 let log=[];
-const extensions={python:'.py',java:'.java',javascript:'.js'};
+const extensions={python:'.py',java:'.java',javascript:'.js',sql:'.sql'};
 async function persist(){}
 fetch('/auth/session').then(r=>r.json()).then(s=>{
  for(const provider of s.providers)$(provider+'Login').hidden=false;
@@ -109,6 +109,15 @@ function route(){
  window.scrollTo(0,0)
 }
 window.addEventListener('hashchange',route)
+window.addEventListener('popstate',route)
+for(const link of document.querySelectorAll('#rail a,#pageHead a')){
+ link.onclick=e=>{
+ if(e.ctrlKey||e.metaKey||e.shiftKey)return
+ e.preventDefault()
+ if(location.hash!==link.hash)window.history.pushState(null,'',link.hash)
+ route()
+ }
+}
 $('rail').onclick=e=>{if(e.target.closest('a'))$('rail').hidePopover()}
 route()
 function activity(name,note){
@@ -139,7 +148,7 @@ function searchProject(){
  $('pick').replaceChildren(new Option(matches.length?'Choose a function':'No matching functions',''),...matches.map(({x,i})=>new Option((x.inspectOnly?'View only · ':'Test · ')+x.label,i)))
 }
 $('search').oninput=searchProject
-$('privacy').textContent='One Python, Java or JavaScript function at a time · Integers and booleans · No loops, imports or calls. Only use sample code. The server processes submitted files and tests.'
+$('privacy').textContent='Use sample code and non-sensitive test data. Only the supported subset is interpreted. The server processes submitted files and tests.'
 if(hosted){$('mode').options[1].hidden=true;$('mode').options[1].disabled=true}
 function step(n){document.querySelectorAll('.steps b').forEach((el,i)=>el.classList.toggle('active',i===n-1))}
 function openWork(){$('workspace').hidden=false;step(1)}
@@ -150,7 +159,7 @@ function renderRows(id){
  for(let [i,row] of rows.entries()){
   let line=element(box,'div','','testline')
   let args=element(line,'input',''),out=element(line,'input','')
-  args.value=row.slice(0,-1).join(', ');out.value=String(row.at(-1))
+  args.value=row.slice(0,-1).map(x=>x===null?'':JSON.stringify(x)).join(', ');out.value=row.at(-1)===null?'':JSON.stringify(row.at(-1))
   args.placeholder='e.g. 10, 2';out.placeholder='Result'
   args.setAttribute('aria-label','Inputs '+(i+1));out.setAttribute('aria-label','Expected '+(i+1))
   element(line,'button','×').onclick=()=>{line.remove();reset()}
@@ -162,9 +171,9 @@ function collect(id){
    try{
     if(!a.value.trim()||!b.value.trim())throw Error()
     let vals=JSON.parse('['+a.value+','+b.value+']')
-    if(vals.some(v=>typeof v!=='boolean'&&!Number.isSafeInteger(v)))throw Error()
+    if(vals.some(v=>v===null))throw Error()
     return vals
-   }catch{throw Error('Check row '+(i+1)+' in '+(id==='tests'?'visible tests':'independent checks')+'. Use integers or true / false.')}
+   }catch{throw Error('Check row '+(i+1)+' in '+(id==='tests'?'visible tests':'independent checks')+'. Use JSON values. Put text in double quotes.')}
  })
  $(id).value=JSON.stringify(rows);return rows
 }
@@ -176,7 +185,7 @@ function initRows(){
  field.before(box)
  let caption=document.createElement('small');element(caption,'span','Inputs');element(caption,'span','Expected output');caption.className='caption';box.before(caption)
  let btn=document.createElement('button');btn.textContent='+ Add case';btn.className='addrow'
- btn.onclick=()=>{try{let a=collect(id);a.push(['','']);field.value=JSON.stringify(a);renderRows(id);box.lastChild.firstChild.focus();reset()}catch(e){$('status').textContent=e.message}}
+ btn.onclick=()=>{try{let a=collect(id);a.push([null,null]);field.value=JSON.stringify(a);renderRows(id);box.lastChild.firstChild.focus();reset()}catch(e){$('status').textContent=e.message}}
  box.after(btn)
  }
 }
@@ -262,8 +271,10 @@ let localReady=false,busy=false
 function modeUI(){
  const browser=val('mode')==='browser', ready=browser?!!llm:localReady
  $('aiState').textContent=hosted?'Browser AI · Qwen '+(llm?'connected':'not connected'):'Ollama: '+(localReady?'connected':'not connected')+' · Browser Qwen '+(llm?'connected':'not connected')
- $('generate').disabled=busy||!ready||val('mode')==='rules'
- $('connect').hidden=!!llm&&hosted
+ $('mode').disabled=val('language')==='sql'
+ if($('mode').disabled)$('connect').hidden=true
+ $('generate').disabled=val('language')==='sql'||busy||!ready||val('mode')==='rules'
+ $('connect').hidden=val('language')==='sql'||(!!llm&&hosted)
  $('connect').disabled=busy||!!loadingModel
  $('connect').textContent=!hosted&&!browser?'Check Ollama':'Load Qwen in browser'
  $('modelHint').textContent=val('mode')==='rules'?'Baseline changes one operator at a time using visible tests. Threshold drafting uses a fixed rule.':browser?'GenAI on your device. Requires WebGPU and a one-time model download of several hundred MB.':'Local GenAI uses the Ollama server on your own machine.'
@@ -293,32 +304,41 @@ const examples=[
 function load(d){$('example').selectedIndex=-1;activeProject=null;$('impact').replaceChildren();$('language').value=d.language||'python';context=[];$('code').value=d.code;$('spec').value=d.spec;$('tests').value=JSON.stringify(d.tests);$('hiddenCases').value=JSON.stringify(d.hidden);$('mode').selectedIndex=d.browserAI?2:d.ai&&!hosted?1:0;$('model').value=d.model||'qwen2.5-coder:1.5b';panels.forEach(renderRows);modeUI();syntaxHint();reset()}
 function reset(){$('pulse').textContent='';$('emptyReport').hidden=false;step(1);$('results').hidden=true;$('status').textContent=''}
 function syntaxHint(){
- $('example').options[3].disabled=val('language')!=='python'
- $('syntax').textContent=val('language')==='python'?'One Python function with scalar values, conditions and basic integer arithmetic. No loops or calls.':'One named function or method with scalar parameters, comparisons, braced conditions and returns. No loops, calls or arithmetic.'
+ const sql=val('language')==='sql'
+ for(let i=0;i<$('example').options.length;i++)$('example').options[i].disabled=sql?i!==examples.length-1:i===examples.length-1||i>=3&&val('language')!=='python'
+ if(sql){$('mode').value='rules';$('syntax').textContent='Temporary orders table / id 1 to 5 / amounts 10, 20, 20, 40, 70. Use COUNT(*), SUM, AVG, MIN or MAX on amount with one comparison against ?. No external connection or writes.';return}
+ $('syntax').textContent=val('language')==='python'?'Python / bounded loops, strings, arithmetic, flat lists and dictionaries. Up to 64 entries. No imports, recursion or external calls.':'One named function or method with scalar parameters, comparisons, braced conditions and returns. No loops, calls or arithmetic.'
 }
 const cart=examples[1]
 examples[1]=['def discount(count):\n    if count > 10:\n        return 20\n    return 0','Return 20 for orders of 10 or more items, otherwise 0.',[[9,0],[10,20],[15,20]],[[11,20],[1,0]]]
 examples.push(cart)
 $('example').options[1].text='Example / Bulk discount'
 $('example').add(new Option('Cart total (Python only)'))
+const extras=/*algorithmExamples*/[]
+for(const [name,...sample] of extras){
+ examples.push(sample)
+ $('example').add(new Option(name))
+}
 function chooseExample(i,lang){
- if(i===3&&lang!=='python')i=1
+ if(lang==='sql')i=examples.length-1
+ else if((i===examples.length-1&&extras.length)||(i>=4&&lang!=='python'))i=0
+ if(i===3&&lang!=='python'&&lang!=='sql')i=1
  let [code,spec,tests,hidden]=examples[i]
- if(lang!=='python'){
+ if(lang==='java'||lang==='javascript'){
  const [name,arg,bound,high,low]=[['ticket','age',18,120,60],['discount','count',10,20,0],['fee','n',5,'true','false']][i]
  const head=lang==='java'?'public static '+(i===2?'boolean':'int')+' '+name+'(int '+arg+')':'function '+name+'('+arg+')'
  code=head+' {\n    if ('+arg+' > '+bound+') {\n        return '+high+';\n    }\n    return '+low+';\n}'
  }
- const mode=val('mode')
+ const mode=lang==='sql'?'rules':val('mode')
  load({code,spec,tests,hidden,language:lang})
  $('mode').value=mode;modeUI();$('example').selectedIndex=i
- $('example').options[3].disabled=lang!=='python'
+ syntaxHint()
 }
 $('language').onchange=()=>{
  const i=$('example').selectedIndex
- $('example').options[3].disabled=val('language')!=='python'
+
  if(i>=0)chooseExample(i,val('language'))
- else{syntaxHint();reset();$('pulse').textContent='Custom source preserved. Paste matching code or select an example.'}
+ else{syntaxHint();modeUI();reset();$('pulse').textContent='Custom source preserved. Paste matching code or select an example.'}
 }
 $('example').onchange=()=>chooseExample($('example').selectedIndex,val('language'))
 $('studio').addEventListener('input',e=>{if(e.target.closest('section')&&!['language','mode','model'].includes(e.target.id))$('example').selectedIndex=-1})
@@ -340,8 +360,8 @@ async function post(path,data={}){
 }
 function element(parent,tag,s,cls=''){let e=document.createElement(tag);e.textContent=s;e.className=cls;parent.append(e);return e}
 function save(name,s){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s]));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-function show(d,r){$('emptyReport').hidden=true;
- location.hash='evidence';route();openWork();step(d.preview?2:3);let root=$('results');root.hidden=false;root.replaceChildren()
+function show(d,r,follow=true){$('emptyReport').hidden=true;
+ if(follow){location.hash='evidence';route()}openWork();step(d.preview?2:3);let root=$('results');root.hidden=false;root.replaceChildren()
  let safe=r.checks.every(x=>x.ok),n=r.before.filter(x=>!x.ok).length
  element(root,'span',d.preview?'Test runner':d.browserAI?'Browser AI':d.ai?'Model repair':'Rule search','tag')
  element(root,'h2',d.preview&&n?'Test failure found':!safe?'Hidden check failed · repair rejected':r.patch&&!r.checks.length?'Independent tests required':r.patch?'Proposed fix · ready for review':n?'Unresolved':'Visible tests passed')
@@ -358,12 +378,12 @@ function show(d,r){$('emptyReport').hidden=true;
  let repair=element(root,'button','Repair & verify →','primary')
  repair.onclick=()=>execute('run')
  }
- let failure=r.before.find(x=>!x.ok);if(failure)element(root,'p','Input '+failure.args.join(', ')+' returned '+failure.actual+' instead of '+failure.expected+'. '+(r.ranking.length?'Check line '+r.ranking[0][0]+' first.':'')); if(r.patch){let cols=element(root,'section','');for(let [name,s] of [['Original',d.code],['Suggested change',r.patch]]){let cell=element(cols,'div','');cell.style.minWidth='0';element(cell,'b',name);element(cell,'pre',s)}
- if(safe&&r.checks.length&&r.patch&&d.language==='python')element(root,'button','Export source and tests (plain JSON)').onclick=()=>save('review.json',JSON.stringify({code:d.code,tests:d.tests,hidden:d.hidden,proposal:r.patch},null,2))
+ let failure=r.before.find(x=>!x.ok);if(failure)element(root,'p','Input '+failure.args.map(x=>JSON.stringify(x)).join(', ')+' returned '+JSON.stringify(failure.actual)+' instead of '+JSON.stringify(failure.expected)+'. '+(r.ranking.length?'Check line '+r.ranking[0][0]+' first.':'')); if(r.patch){let cols=element(root,'section','');for(let [name,s] of [['Original',d.code],['Suggested change',r.patch]]){let cell=element(cols,'div','');cell.style.minWidth='0';element(cell,'b',name);element(cell,'pre',s)}
+ if(!r.extended&&safe&&r.checks.length&&r.patch&&d.language==='python')element(root,'button','Export source and tests (plain JSON)').onclick=()=>save('review.json',JSON.stringify({code:d.code,tests:d.tests,hidden:d.hidden,proposal:r.patch},null,2))
  if(safe&&r.checks.length)element(root,'button','Approve & download '+extensions[d.language],'primary').onclick=()=>save('corrected'+extensions[d.language],r.patch)}
 let table=element(root,'table',''),head=element(table,'tr','')
  for(let s of ['Input','Expected','Original','Candidate','Set'])element(head,'th',s)
- function row(v,old,alt,type){let tr=element(table,'tr','');element(tr,'td',v.args.join(', '));element(tr,'td',v.expected);for(let x of [old,alt])element(tr,'td',x?String(x.actual):'—',x?(x.ok?'good':'bad'):'');element(tr,'td',type)}
+ function row(v,old,alt,type){let tr=element(table,'tr','');element(tr,'td',v.args.map(x=>JSON.stringify(x)).join(', '));element(tr,'td',JSON.stringify(v.expected));for(let x of [old,alt])element(tr,'td',x?JSON.stringify(x.actual):'—',x?(x.ok?'good':'bad'):'');element(tr,'td',type)}
  r.before.forEach((x,i)=>row(x,x,r.after[i],'Visible'));r.checks.forEach(x=>row(x,r.patch?null:x,r.patch?x:null,'Independent'))
  if(r.ranking.length)element(root,'p','Most suspicious lines (Ochiai)  ·  '+r.ranking.slice(0,5).map(([i,s])=>'L'+i+'   '+s).join('   /   '))
  element(root,'p',r.reason)
@@ -402,7 +422,7 @@ let table=element(root,'table',''),head=element(table,'tr','')
     element(box,'p','Selected result: '+w.selected+' · Alternative result: '+w.alternative+'. Check your requirement before choosing the expected value.')
     if(![...d.tests,...d.hidden].some(row=>JSON.stringify(row.slice(0,-1))===JSON.stringify(w.inputs))){
      element(box,'button','Add input for review').onclick=()=>{
-      load({...d,tests:[...d.tests,[...w.inputs,'']]})
+      load({...d,tests:[...d.tests,[...w.inputs,null]]})
       const field=$('testsGrid').lastElementChild.querySelectorAll('input')[1]
       location.hash='studio';route();field.focus();field.scrollIntoView({block:'center'})
      }
@@ -430,7 +450,7 @@ let table=element(root,'table',''),head=element(table,'tr','')
  }
  if(r.patch&&!r.checks.length)element(root,'p','No independent checks supplied. Add unseen inputs before relying on this fix.','bad')
 
- if(d.preview){window.scrollTo(0,0);return}
+ if(d.preview)return
   element(root,'button','Download review notes').onclick=()=>{
  const lines=['Asterline verification',d.language+' · '+(r.decision||r.reason),'Visible failures before change: '+n,'Independent checks passed: '+count(r.checks),r.reason]
  for(const t of r.checks.filter(t=>!t.ok))lines.push('Input '+t.args+' expected '+t.expected+' but got '+t.actual)
@@ -443,10 +463,10 @@ let table=element(root,'table',''),head=element(table,'tr','')
  element(root,'button','Export report').onclick=()=>save('report.json',JSON.stringify({input:d,result:r},null,2))
  if(d.language!=='python')element(root,'button','Export test cases').onclick=()=>save('cases.json',JSON.stringify({tests:d.tests,hidden:d.hidden},null,2))
  else element(root,'button','Export pytest tests').onclick=()=>save('test_corrected.py','from corrected import '+d.code.match(/def\s+(\w+)/)[1]+'\n\n'+[...d.tests,...d.hidden].map((a,i)=>'def test_case_'+i+'():\n    assert '+d.code.match(/def\s+(\w+)/)[1]+'('+a.slice(0,-1).join(', ')+') == '+a.at(-1)).join('\n\n').replace(/\btrue\b/g,'True').replace(/\bfalse\b/g,'False')+'\n')
- window.scrollTo(0,0)
+ if(follow)window.scrollTo(0,0)
 }
 async function execute(action){
- if(busy)return;location.hash='studio';busy=true;reset();$('activity').replaceChildren();$('agents').open=true
+ if(busy)return;const startView=location.hash;if(startView==='#evidence'){location.hash='studio';route()}busy=true;reset();$('activity').replaceChildren();$('agents').open=true
  activity('Coordinator',action==='preview'?'Checking original behavior':val('mode')==='browser'?'Starting browser AI':'Starting rule search')
  let status=$('status');status.textContent='Working…';$('run').disabled=$('generate').disabled=true
  try{let d={action,language:val('language'),code:val('code'),spec:val('spec'),ai:$('mode').selectedIndex===1,model:val('model')}
@@ -466,7 +486,7 @@ async function execute(action){
  activity('Independent verification',r.decision||r.reason)
  }
  }
- if(action==='generate'){$('tests').value=JSON.stringify(r.cases);renderRows('tests');status.textContent='Drafted locally. Check expected results and remove any duplicate inputs before running.'}else show(d,r)
+ if(action==='generate'){$('tests').value=JSON.stringify(r.cases);renderRows('tests');status.textContent='Drafted locally. Check expected results and remove any duplicate inputs before running.'}else show(d,r,location.hash===''||location.hash==='#studio')
  }catch(e){activity('Stopped',e.message);status.textContent=e.message}finally{busy=false;modeUI()}
 }
 $('run').onclick=()=>execute('preview');$('generate').onclick=()=>execute('generate')

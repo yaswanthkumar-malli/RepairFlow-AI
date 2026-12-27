@@ -163,7 +163,10 @@ def scan(raw):
                     limit=''
                     if len(source)>6000:raise ValueError('Function exceeds the editor limit.')
                     if fn.decorator_list:raise ValueError('Decorators require external behavior.')
-                    parse(source)
+                    try:parse(source)
+                    except ValueError:
+                        from algorithms import parse as parse_algorithm
+                        parse_algorithm(source)
                     target=items
                 except (SyntaxError,ValueError,RecursionError) as exc:
                     limit=str(exc)[:160] if isinstance(exc,ValueError) else "Unsupported syntax or nesting."
