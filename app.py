@@ -32,6 +32,12 @@ fetch('/auth/session',{cache:'no-store'}).then(r=>r.json()).then(s=>{
 def health():
     return {'status':'ok','ai':enabled,'revision':os.getenv('VERCEL_GIT_COMMIT_SHA','development')[:10]}
 
+@app.get('/ranking')
+def model_report():
+    from ranking import report
+    return report()
+
+
 @app.get('/comparison')
 def comparison_report():
     from benchmark import comparison

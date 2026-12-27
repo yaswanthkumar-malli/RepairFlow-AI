@@ -63,3 +63,16 @@ Only the selected patch receives the independent verdict. To reproduce the 12-ru
 open Compare verification methods and choose Run 12 examples. Four behaviors are repeated
 in three syntaxes. Twelve pass visible tests and nine pass independent checks. These results
 do not measure general model accuracy or native runtime compatibility.
+
+## Studio
+
+Repository accepts owner/repo or a public GitHub HTTPS repository URL. Blank branch means the
+default branch. Private sources require an authorized ZIP upload to the server. Select a supported
+function and inspect the clickable reverse call tree. Name-only matching can conflate functions,
+and recursion is deduplicated. Traversal stops at 32 callers or four levels. Retest suggestions are static.
+
+Agents shows the active workflow. Browser AI uses one shared Qwen model with diagnosis, patch
+and review prompts. These roles cannot execute native code or push changes. The baseline uses rules.
+The operator ranker is a small logistic model, retrained deterministically from synthetic examples.
+Run python ranking.py. It ties first-match selection at 72/168 on repeated patterns with new
+thresholds. Scores are experimental, not confidence estimates. Download review notes after verification.

@@ -10,11 +10,49 @@ from urllib.request import Request,urlopen
 from engine import parse
 
 
-def github(repo,ref):
-    if not re.fullmatch(r'[a-zA-Z0-9_-]+/[a-zA-Z0-9_.-]+',repo) or not re.fullmatch(r'[a-zA-Z0-9_.-]+',ref):
-        raise ValueError("Use owner/repo and a plain branch name or commit.")
-    req=Request(f'https://api.github.com/repos/{repo}/zipball/{ref}',headers={'User-Agent':'Asterline'})
-    with urlopen(req,timeout=25) as response:return response.read(4000001)
+from urllib.error import HTTPError, URLError
+
+
+def repository(repo,ref=''):
+    match=re.fullmatch(r'(?:(?:https://)?(?:www\.)?github\.com/)?([\w-]+)/([\w.-]+?)(?:\.git)?(?:/tree/([\w.-]+))?/?(?:[?#].*)?',repo.strip(),re.ASCII)
+    if not match:
+        raise ValueError('Paste a public https://github.com/owner/repository link or owner/repository. For private code, use ZIP.')
+    owner,name,branch=match.groups()
+    ref=branch or ref.strip()
+    if name in ('.','..') or ref in ('.','..') or not re.fullmatch(r'[a-zA-Z0-9_.-]*',ref):
+        raise ValueError('Use a simple branch or commit, or leave it blank for the default branch.')
+    return f'{owner}/{name}',ref
+
+
+def github(repo,ref=''):
+    slug,branch=repository(repo,ref)
+    url=f'https://api.github.com/repos/{slug}/zipball'
+    if branch:url+='/'+branch
+    try:
+        with urlopen(Request(url,headers={'User-Agent':'Asterline'}),timeout=18) as response:
+            return response.read(4000001)
+    except HTTPError as exc:
+        if exc.code in (403,429):raise ValueError('GitHub limited this request. Upload a ZIP instead.') from None
+        raise ValueError('Repository or branch unavailable. Check the URL or upload a ZIP for private repositories.') from None
+    except URLError:
+        raise ValueError('GitHub unavailable. Retry or upload a ZIP.') from None
+
+
+def impact(name,calls):
+    frontier=[name]
+    seen=set()
+    edges=[]
+    for depth in range(1,5):
+        following=[]
+        for target in frontier:
+            for caller in calls.get(target,[]):
+                if caller in seen:continue
+                seen.add(caller)
+                edges.append(dict(caller=caller,target=target,depth=depth))
+                following.append(caller.rsplit(' / ',1)[-1])
+                if len(edges)>=32:return edges
+        frontier=following
+    return edges
 
 
 def scan(raw):
@@ -24,6 +62,7 @@ def scan(raw):
     snapshot=hashlib.sha256(raw).hexdigest()
     def finish():
         for item in items:
+            item['impact']=impact(item['name'],calls)
             item['snapshot']=snapshot
             item['callers']=calls.get(item['name'],[])[:12]
         return items
@@ -33,7 +72,7 @@ def scan(raw):
         seen=set()
         for f in archive.infolist():
             path=PurePosixPath(f.filename.replace(chr(92),'/'))
-            if path.is_absolute() or '..' in path.parts or ':' in f.filename or path in seen or (f.external_attr>>16)&0o170000==0o120000:
+            if len(f.filename)>240 or path.is_absolute() or '..' in path.parts or ':' in f.filename or path in seen or (f.external_attr>>16)&0o170000==0o120000:
                 raise ValueError('Unsafe or duplicate archive path.')
             seen.add(path)
             if not f.filename.endswith('.py') or f.file_size>80000:continue
@@ -55,5 +94,5 @@ def scan(raw):
                 except (SyntaxError,ValueError,RecursionError):continue
                 items.append(dict(name=fn.name,label=f'{f.filename} / {fn.name}',code=source,spec=ast.get_docstring(fn) or ''))
 
-    if not items:raise ValueError('No supported top-level functions found. Check supported syntax.')
+    if not items:raise ValueError('No supported Python functions. ZIP scanning accepts small standalone .py functions without imports inside them, loops or calls. Open single Java or JS snippets with Import function.')
     return finish()
