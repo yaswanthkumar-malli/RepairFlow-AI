@@ -308,7 +308,14 @@ let table=element(root,'table',''),head=element(table,'tr','')
  r.before.forEach((x,i)=>row(x,x,r.after[i],'Visible'));r.checks.forEach(x=>row(x,r.patch?null:x,r.patch?x:null,'Independent'))
  if(r.ranking.length)element(root,'p','Most suspicious lines (Ochiai)  ·  '+r.ranking.slice(0,5).map(([i,s])=>'L'+i+'   '+s).join('   /   '))
  element(root,'p',r.reason)
- if(d.review)element(root,'p','Qwen review · '+d.review)
+ if(d.review){
+ element(root,'h3','AI review / advisory')
+ element(root,'p',d.review)
+ element(root,'small','The model can misread a boundary. The verdict uses the measured outputs below.')
+ for(const [i,row] of r.before.entries()){
+ if(!row.ok&&r.after[i])element(root,'p','Input '+JSON.stringify(row.args)+' / original '+row.actual+' / candidate '+r.after[i].actual+' / expected '+row.expected+' / '+(r.after[i].ok?'passed':'failed'))
+ }
+ }
  if(d.origin){
  element(root,'h2','Regression impact')
  element(root,'p',d.origin.label+' · '+d.origin.impact.length+' potential callers. These paths were not executed.')
@@ -371,7 +378,7 @@ let table=element(root,'table',''),head=element(table,'tr','')
  for(const e of d.origin?.impact||[])lines.push('Potential caller: '+e.caller+' → '+e.target)
  for(const o of r.comparison?.options||[])if(o.witness)lines.push('Disagreement: '+JSON.stringify(o.witness))
  if(r.mutation)lines.push('Mutation results: '+JSON.stringify(r.mutation))
- if(d.review)lines.push('AI review: '+d.review)
+ if(d.review)lines.push('Advisory AI review: '+d.review)
  save('asterline-review.txt',lines.join(String.fromCharCode(10)))
  }
  element(root,'button','Export report').onclick=()=>save('report.json',JSON.stringify({input:d,result:r},null,2))
@@ -394,7 +401,8 @@ async function execute(action){
  if(action!=='generate'){
  activity('Interpreter',r.before.filter(t=>!t.ok).length+' visible failures before changes')
  if(!d.preview){
- if(d.browserAI&&r.patch)d.review=await analyst('Review','Identify one remaining regression risk in this change. Do not approve it.',{original:d.code,candidate:r.patch,visible:r.after.slice(0,4)})
+ if(d.browserAI&&r.patch)d.review=await analyst('Review','Suggest one additional untested input. Do not claim measured cases failed. Do not approve the change.',{original:d.code,candidate:r.patch,visible:r.after.slice(0,4)})
+ status.textContent=''
  activity('Independent verification',r.decision||r.reason)
  }
  }
