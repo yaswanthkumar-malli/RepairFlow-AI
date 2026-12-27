@@ -37,13 +37,15 @@ def replay(entries):
             raise ValueError('Use distinct functions with 2 to 24 assertions each.')
         seen.add(label)
         code=entry['code']
-        report=process(dict(code=code,tests=rows[:-1],hidden=rows[-1:]))
+        lang=entry.get('language','python')
+        if lang not in ('java','python','javascript'):raise ValueError('Unknown suite language.')
+        report=process(dict(language=lang,code=code,tests=rows[:-1],hidden=rows[-1:]))
         before=report['before']
         status=report.get('decision','unresolved')
         if all(r['ok'] for r in before):
             status='unchanged' if all(r['ok'] for r in report['checks']) else 'holdout failed'
         if status=='passed':
-            changes.append(dict(label=label,code=report['patch'],diff=''.join(
+            changes.append(dict(label=label,language=lang,code=report['patch'],diff=''.join(
                 difflib.unified_diff(code.splitlines(True),report['patch'].splitlines(True),
                                      'original','candidate'))))
         results.append(dict(label=label,status=status,cases=len(rows),

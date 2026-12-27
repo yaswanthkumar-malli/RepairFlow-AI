@@ -47,3 +47,46 @@ class MethodTests(unittest.TestCase):
             self.assertEqual(good['decision'],'passed')
             self.assertEqual(bad['decision'],'rejected')
             self.assertEqual(good['patch'],bad['patch'])
+
+    def test_local_authenticated_workflow(self):
+        import os
+        import runpy
+        from unittest.mock import patch,AsyncMock
+        from fastapi.testclient import TestClient
+        origin='https://repairflow-workbench.vercel.app'
+        env={'REPAIRFLOW_SESSION_SECRET':'x'*48,'GOOGLE_CLIENT_ID':'test','GOOGLE_CLIENT_SECRET':'test','REPAIRFLOW_ORIGIN':origin}
+        with patch.dict(os.environ,env,clear=True),patch('authentication.OAuth.create_client') as provider:
+            api=runpy.run_path('app.py')['app']
+            provider.return_value.authorize_access_token=AsyncMock(return_value={'userinfo':{'iss':'google','sub':'fixture'}})
+            with TestClient(api,base_url=origin,headers={'origin':origin}) as client:
+                self.assertNotIn('methodExamples',client.get('/').text)
+                self.assertEqual(client.post('/run').status_code,401)
+                self.assertEqual(client.get('/auth/callback/google',follow_redirects=False).status_code,307)
+                html=client.get('/').text
+                self.assertIn('Draft behavior and tests',html)
+                self.assertIn('int[] fibonacci',html)
+                self.assertIn('function fibonacci',html)
+                for methods,case in zip(METHODS[1:],SAMPLES):
+                    for language,code in [('python',case[1]),*methods.items()]:
+                        data=dict(language=language,code=code,spec=case[2],tests=case[3],hidden=case[4])
+                        preview=client.post('/run',json=dict(data,preview=True)).json()
+                        self.assertTrue(any(not r['ok'] for r in preview['before']))
+                        report=client.post('/run',json=data).json()
+                        self.assertEqual(report['decision'],'passed')
+                        token=client.post('/snapshot',json=data).json()
+                        self.assertEqual(client.post('/restore',json=token).json(),data)
+                client.post('/auth/logout')
+                self.assertEqual(client.post('/run',json=data).status_code,401)
+
+    def test_repository_test_discovery(self):
+        from suite import replay
+        files={'Calc.java':METHODS[0]['java'],'calc.js':METHODS[0]['javascript'],
+               'CalcTest.java':'assertEquals(12, Calc.total(3,4));\nassertEquals(0, Calc.total(3,0));\nassertEquals(6, Calc.total(2,3));',
+               'calc.test.js':'assert.strictEqual(total(3,4),12);\nassert.strictEqual(total(2,0),0);\nassert.strictEqual(total(4,4),16);'}
+        items=scan(archive(files))
+        self.assertEqual(len(items),2)
+        entries=[dict(item,rows=[t['row'] for t in item['assertions']]) for item in items]
+        self.assertEqual([len(x['rows']) for x in entries],[3,3])
+        result=replay(entries)
+        self.assertTrue(result['passed'])
+        self.assertEqual({x['language'] for x in result['changes']},{'java','javascript'})

@@ -78,6 +78,7 @@ def scan(raw):
     definitions={}
     pending=[]
     discovered={}
+    method_counts={}
     snapshot=hashlib.sha256(raw).hexdigest()
     def finish():
         for caller,module,target in pending:
@@ -94,6 +95,10 @@ def scan(raw):
             item['snapshot']=snapshot
             if item.get('language'):
                 item.update(impact=[],callers=[])
+                key=(item['language'],item['name'])
+                group=discovered.get(key,{})
+                if method_counts.get(key)==1 and None not in group.values():
+                    item['assertions']=list(group.values())[:24]
                 continue
             tests=discovered.get(item['name'],{})
             if not item['inspectOnly'] and len(definitions[item['name']])==1 and None not in tests.values():
@@ -116,9 +121,16 @@ def scan(raw):
             try:
                 src=archive.read(f).decode('utf-8-sig')
                 if path.suffix!='.py':
+                    for lang,name,row,location in method_cases(src,path):
+                        group=discovered.setdefault((lang,name),{})
+                        key=json.dumps(row[:-1],sort_keys=True)
+                        if key in group and (group[key] is None or repr(group[key]['row'])!=repr(row)):
+                            group[key]=None
+                        elif len(group)<24:group[key]=dict(row=row,location=location)
                     for item in scalar_methods(src,path):
-                        if len(items)>=60:break
-                        items.append(item)
+                        key=(item['language'],item['name'])
+                        method_counts[key]=method_counts.get(key,0)+1
+                        if len(items)<60:items.append(item)
                     continue
                 tree=ast.parse(src)
             except (SyntaxError,UnicodeError,RecursionError):continue
@@ -200,3 +212,26 @@ def scalar_methods(src,path):
             yield dict(language=lang,code=code,name=match[1],spec='',limit='',inspectOnly=False,
                        label=f'{path} / {match[1]}')
             break
+
+
+def method_cases(src,path):
+    """Conservative single-line test extraction. Never execute a test framework."""
+    from algorithms import value
+    java=path.suffix=='.java'
+    if java and not path.name.endswith(('Test.java','Tests.java')):return
+    if not java and not path.name.endswith(('.test.js','.spec.js')):return
+    if '/*' in src or chr(96) in src:return
+    pattern=(r'(?:Assertions\.)?assertEquals\(\s*([^,()]+),\s*(?:\w+\.)?(\w+)\(([^()]*)\)\s*\);'
+             if java else r'assert\.(?:strictEqual|deepStrictEqual)\(\s*(\w+)\(([^()]*)\)\s*,\s*([^()]+)\);?')
+    for i,line in enumerate(src.splitlines(),1):
+        if len(line)>500:continue
+        match=re.fullmatch(pattern,line.strip())
+        if not match:continue
+        if java:expected,name,args=match.groups()
+        else:name,args,expected=match.groups()
+        try:
+            row=json.loads('['+args+','+expected+']')
+            if not 2<=len(row)<=7:continue
+            for x in row:value(x)
+        except (ValueError,RecursionError,TypeError):continue
+        yield ('java' if java else 'javascript'),name,row,f'{path}:{i}'
