@@ -26,3 +26,27 @@ class AccessLanguages(unittest.TestCase):
             app=FastAPI(); install(app); client=TestClient(app)
             self.assertEqual(client.post('/run').status_code,503)
             self.assertEqual(client.get('/auth/login/google').status_code,503)
+
+    def test_provider_session_isolation_and_logout(self):
+        from unittest.mock import AsyncMock
+        origin='https://repairflow-workbench.vercel.app'
+        for name in ('google','microsoft'):
+            env={'REPAIRFLOW_SESSION_SECRET':'x'*48,name.upper()+'_CLIENT_ID':'test',name.upper()+'_CLIENT_SECRET':'test'}
+            with patch.dict('os.environ',env,clear=True), patch('authentication.OAuth.create_client') as provider:
+                api=FastAPI()
+                install(api)
+                @api.post('/run')
+                def run():
+                    return {'ok':True}
+                provider.return_value.authorize_access_token=AsyncMock(return_value={'userinfo':{'iss':name,'sub':'example'}})
+                client=TestClient(api,base_url=origin)
+                other=TestClient(api,base_url=origin)
+                response=client.get('/auth/callback/'+name,follow_redirects=False)
+                self.assertEqual(response.status_code,307)
+                self.assertTrue(client.get('/auth/session').json()['authenticated'])
+                headers={'origin':origin}
+                self.assertEqual(other.post('/run',headers=headers).status_code,401)
+                self.assertEqual(client.post('/run',headers={'origin':'https://example.org'}).status_code,403)
+                self.assertEqual(client.post('/run',headers=headers).status_code,200)
+                self.assertEqual(client.post('/auth/logout',headers=headers).status_code,200)
+                self.assertEqual(client.post('/run',headers=headers).status_code,401)
