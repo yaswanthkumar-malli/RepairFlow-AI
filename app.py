@@ -32,18 +32,27 @@ fetch('/auth/session',{cache:'no-store'}).then(r=>r.json()).then(s=>{
 def health():
     return {'status':'ok','ai':enabled,'revision':os.getenv('VERCEL_GIT_COMMIT_SHA','development')[:10]}
 
+@app.get('/comparison')
+def comparison_report():
+    from benchmark import comparison
+    return comparison()
+
+
 @app.post('/{action}')
 async def endpoint(action:str,request:Request):
-    if action not in ('run','github','archive'):
+    if action not in ('run','github','archive','snapshot','restore'):
         return JSONResponse({'error':'Unknown action'},404)
     try:
-        limit=4000000 if action=='archive' else 50000
+        limit=4000000 if action=='archive' else 65000 if action=='restore' else 50000
         raw=bytearray()
         async for chunk in request.stream():
             if len(raw)+len(chunk)>limit:raise ValueError('Input too large')
             raw.extend(chunk)
         if action=='archive':return await run_in_threadpool(scan,raw)
         data=json.loads(raw)
+        if action in ('snapshot','restore'):
+            from snapshots import snapshot
+            return snapshot(action,request.session['identity'],data)
         if action=='github':
             return await run_in_threadpool(scan,await run_in_threadpool(github,data['repo'],data['ref']))
         if data.get('ai') or data.get('action')=='generate':

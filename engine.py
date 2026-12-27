@@ -157,6 +157,8 @@ def process(d):
     if result.get('patch'):
         from languages import normalize
         fn=parse(normalize(result['patch'],d.get('language','python')))
+        from review import compare
+        result['comparison']=compare(d,result)
         visible=d['tests']
         independent=d.get('hidden') or []
         # Measure sensitivity only after selection. Never rank using held-out data.

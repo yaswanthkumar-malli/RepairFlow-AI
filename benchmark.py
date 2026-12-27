@@ -20,5 +20,22 @@ def evaluate():
         status=('unresolved' if not result['patch'] else 'passed' if all(t['ok'] for t in result['checks']) else 'rejected')
         yield dict(name=name,original=code,status=status,**result)
 
+def comparison():
+    """Same four behaviors, three syntaxes, no model or external network."""
+    rows=[]
+    for name,op,threshold,visible,hidden in [
+        ('adult','>',18,[[17,False],[18,True],[30,True]],[[16,False],[19,True]]),
+        ('exact','>',5,[[5,True],[3,False]],[[6,False]]),
+        ('cap','<',10,[[10,True],[11,False],[7,True]],[[9,True],[12,False]]),
+        ('outside','>',0,[[-1,True],[0,False],[1,True]],[[2,True],[-2,True]])]:
+        expr=f'x {op} {threshold}'
+        body=' { if ('+expr+') { return true; } return false; }'
+        for lang,src in [('python',f'def check(x): return {expr}'),('java','boolean check(int x)'+body),('javascript','function check(x)'+body)]:
+            r=process(dict(language=lang,code=src,tests=visible,hidden=hidden))
+            rows.append(dict(name=name,language=lang,attempts=r['attempts'],decision=r.get('decision','unresolved'),
+                             alternatives=len(r.get('comparison',{}).get('options',[]))))
+    return rows
+
+
 if __name__=='__main__':
     print(json.dumps(list(evaluate()),indent=2))

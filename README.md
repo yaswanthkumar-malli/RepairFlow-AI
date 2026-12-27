@@ -46,5 +46,20 @@ This is a rule-search teaching benchmark, not evidence of model quality on produ
 
 ## Remaining work
 
-Real provider validation, persistent project ownership, isolated multi-file execution, graph resolution,
+Microsoft provider validation, shared project roles, isolated multi-file execution, graph resolution,
 agent orchestration, learned ranking and approved GitHub writes remain outside this release.
+
+## Review workflow
+
+Google sign-in, the ticket example and logout were verified on production. Google remains in testing mode.
+Project files contain one function, its specification and tests. They are encrypted on the server
+with an account-specific key derived from the session secret and returned to the user.
+Changing the provider, subject identifier or signing secret prevents reopening. Keep original sources.
+No cross-device synchronization or account recovery is provided.
+
+The review compares up to 32 rule changes, retains up to three alternatives that satisfy visible
+tests and probes up to 48 inputs per alternative. Witness inputs are questions for a reviewer.
+Only the selected patch receives the independent verdict. To reproduce the 12-run comparison
+open Compare verification methods and choose Run 12 examples. Four behaviors are repeated
+in three syntaxes. Twelve pass visible tests and nine pass independent checks. These results
+do not measure general model accuracy or native runtime compatibility.

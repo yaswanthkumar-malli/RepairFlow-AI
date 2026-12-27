@@ -24,6 +24,11 @@
 <p>Compare a proposed change with the original and verify it against cases the model never saw.</p></div>
 </div></div><nav><div class="brand"><svg viewBox="0 0 36 36" width="36" height="36"><rect width="36" height="36" rx="10" fill="#6146ed"/><path stroke="white" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.2" fill="none" d="M7 27L18 8l11 19M12 21h12"/></svg>Asterline</div><div class="right"><span id="account"></span><button onclick="historyList()">Run history</button><button id="logout">Sign out</button></div></nav><main><div id="history"></div><div id="workspace" hidden>
 <div class="row"><h2>Testing workspace</h2><select id="example" aria-label="Load example"><option>Example · Ticket price</option><option>Example · Cart total</option><option>Example · False fix</option></select></div>
+<details><summary>Compare verification methods</summary><p>Four synthetic decisions in three languages. Compare visible-only acceptance with independent verification. These use the same interpreter and rule search across languages.</p>
+<button id="benchmark">Run 12 examples</button><div id="metrics" style="overflow:auto" aria-live="polite"></div></details>
+<details><summary>Project files</summary>
+<p>Download an encrypted copy of the function, requirement and tests. Reopen it with the same sign-in account. The server processes the file without keeping a copy. Changing the server secret makes old files unreadable. Keep your original source.</p>
+<button id="seal">Download project</button> <button id="reopen">Open project</button><input type="file" id="bundle" accept=".asterline" hidden><p role="status" id="fileStatus"></p></details>
 <div class="steps"><b>1　Choose code</b><b>2　Run tests</b><b>3　Verify repair</b></div>
 <details><summary>Import Python functions from public GitHub or ZIP</summary><p>Use sample projects only. Files are processed on the server. Select one supported function from an archive under 4 MB.</p><input id="repo" placeholder="owner/repository"><input id="ref" value="main" size="9"><button onclick="project()">Load GitHub</button> or <input type="file" accept=".zip" id="zip"><input id="search" placeholder="Search functions by task, file or name" hidden><p id="msg"></p><div id="impact"></div><select id="pick" hidden style="max-width:100%"></select></details>
 <section><article><div class="row"><h2>Source function</h2><button onclick="$('file').click()">Import function</button><input type="file" id="file" accept=".py,.java,.js" hidden></div>
@@ -257,6 +262,26 @@ let table=element(root,'table',''),head=element(table,'tr','')
  r.before.forEach((x,i)=>row(x,x,r.after[i],'Visible'));r.checks.forEach(x=>row(x,r.patch?null:x,r.patch?x:null,'Independent'))
  if(r.ranking.length)element(root,'p','Most suspicious lines (Ochiai)  ·  '+r.ranking.slice(0,5).map(([i,s])=>'L'+i+'   '+s).join('   /   '))
  element(root,'p',r.reason)
+ if(r.comparison){
+  const {examined,options}=r.comparison
+  element(root,'h2','Competing fixes')
+  element(root,'p',examined+' additional changes checked · '+options.length+' matched every visible case. Only the selected change was independently evaluated.')
+  for(const option of options){
+   const box=element(root,'details',''),w=option.witness
+   element(box,'summary',w?'Disagreement on input '+JSON.stringify(w.inputs):'No difference found in the sampled inputs')
+   element(box,'pre',option.source)
+   if(w){
+    element(box,'p','Selected result: '+w.selected+' · Alternative result: '+w.alternative+'. Check your requirement before choosing the expected value.')
+    if(![...d.tests,...d.hidden].some(row=>JSON.stringify(row.slice(0,-1))===JSON.stringify(w.inputs))){
+     element(box,'button','Add input for review').onclick=()=>{
+      load({...d,tests:[...d.tests,[...w.inputs,'']]})
+      const field=$('testsGrid').lastElementChild.querySelectorAll('input')[1]
+      field.focus();field.scrollIntoView({block:'center'})
+     }
+    }
+   }
+  }
+ }
  if(r.mutation){
    const m=r.mutation
    element(root,'h2','How much do independent tests add?')
@@ -316,4 +341,43 @@ async function project(file){
  }catch(e){$('msg').textContent=e.message}
 }
 $('zip').onchange=e=>project(e.target.files[0])
+$('benchmark').onclick=async()=>{
+ const root=$('metrics');root.textContent='Running examples…';$('benchmark').disabled=true
+ try{
+ const response=await fetch('/comparison')
+ if(!response.ok)throw Error('Could not run examples. Check your session.')
+ const rows=await response.json()
+ root.replaceChildren()
+ const accepted=rows.filter(r=>r.decision==='passed').length
+ const rejected=rows.filter(r=>r.decision==='rejected').length
+ element(root,'h3',(accepted+rejected)+' passed visible tests · '+accepted+' passed independent checks')
+ element(root,'p',rejected+' rejected · '+(rows.length-accepted-rejected)+' unresolved. Repeated translations are not independent defects.')
+ const table=element(root,'table',''),header=element(table,'tr','')
+ for(const label of ['Case','Language','Attempts','Alternatives','Outcome'])element(header,'th',label)
+ for(const r of rows){
+ const tr=element(table,'tr','')
+ for(const v of [r.name,r.language,r.attempts,r.alternatives,r.decision])element(tr,'td',String(v))
+ }
+ element(root,'button','Download results').onclick=()=>save('asterline-comparison.json',JSON.stringify(rows,null,2))
+ }catch(e){root.textContent=e.message}finally{$('benchmark').disabled=false}
+}
+$('seal').onclick=async()=>{
+ try{
+ const data={language:val('language'),code:val('code'),spec:val('spec'),tests:collect('tests'),hidden:collect('hiddenCases')}
+ const file=await post('snapshot',data)
+ save('project.asterline',file.token)
+ $('fileStatus').textContent='Project file prepared.'
+ }catch(e){$('fileStatus').textContent=e.message}
+}
+$('reopen').onclick=()=>$('bundle').click()
+$('bundle').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return
+ try{
+ if(file.size>64000)throw Error('File too large.')
+ const data=await post('restore',{token:await file.text()})
+ if(confirm('Replace the current editor and tests with this project?')){
+ load(data);$('fileStatus').textContent='Project opened. Run the tests to check it.'
+ }
+ }catch(e){$('fileStatus').textContent=e.message}finally{e.target.value=''}
+}
 </script></html>
