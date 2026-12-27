@@ -26,8 +26,7 @@ def repository(repo,ref=''):
 
 def github(repo,ref=''):
     slug,branch=repository(repo,ref)
-    url=f'https://api.github.com/repos/{slug}/zipball'
-    if branch:url+='/'+branch
+    url=f'https://codeload.github.com/{slug}/zip/'+(branch or 'HEAD')
     try:
         with urlopen(Request(url,headers={'User-Agent':'Asterline'}),timeout=18) as response:
             return response.read(4000001)
@@ -58,6 +57,7 @@ def impact(name,calls):
 def scan(raw):
     if len(raw)>4000000:raise ValueError('Choose an archive under 4 MB.')
     items=[]
+    inspect_only=[]
     calls={}
     snapshot=hashlib.sha256(raw).hexdigest()
     def finish():
@@ -72,9 +72,10 @@ def scan(raw):
         seen=set()
         for f in archive.infolist():
             path=PurePosixPath(f.filename.replace(chr(92),'/'))
-            if len(f.filename)>240 or path.is_absolute() or '..' in path.parts or ':' in f.filename or path in seen or (f.external_attr>>16)&0o170000==0o120000:
+            if len(f.filename)>240 or path.is_absolute() or '..' in path.parts or ':' in f.filename or path in seen:
                 raise ValueError('Unsafe or duplicate archive path.')
             seen.add(path)
+            if (f.external_attr>>16)&0o170000==0o120000:continue
             if not f.filename.endswith('.py') or f.file_size>80000:continue
             total+=f.file_size
             if total>1000000:raise ValueError('Python sources exceed 1 MB.')
@@ -87,12 +88,19 @@ def scan(raw):
                     for name in {x.func.id for x in ast.walk(node) if isinstance(x,ast.Call) and isinstance(x.func,ast.Name)}:
                         calls.setdefault(name,[]).append(f'{f.filename} / {node.name}')
             for fn in tree.body:
-                if len(items)>=60:break
-                if not isinstance(fn,ast.FunctionDef) or fn.decorator_list:continue
+                if len(items)>=60 and len(inspect_only)>=60:break
+                if not isinstance(fn,ast.FunctionDef):continue
                 source='\n'.join(src.splitlines()[fn.lineno-1:fn.end_lineno])
-                try:parse(source)
-                except (SyntaxError,ValueError,RecursionError):continue
-                items.append(dict(name=fn.name,label=f'{f.filename} / {fn.name}',code=source,spec=ast.get_docstring(fn) or ''))
+                try:
+                    if fn.decorator_list:raise ValueError()
+                    parse(source)
+                    target=items
+                except (SyntaxError,ValueError,RecursionError):
+                    target=inspect_only
+                if len(target)<60:
+                    target.append(dict(name=fn.name,label=f'{f.filename} / {fn.name}',code=source[:6000],
+                        spec=(ast.get_docstring(fn) or '')[:500],inspectOnly=target is inspect_only))
 
+    items.extend(inspect_only[:60-len(items)])
     if not items:raise ValueError('No supported Python functions. ZIP scanning accepts small standalone .py functions without imports inside them, loops or calls. Open single Java or JS snippets with Import function.')
     return finish()

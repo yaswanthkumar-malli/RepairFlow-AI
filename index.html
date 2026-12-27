@@ -33,7 +33,7 @@
 <details id="agents"><summary>Agents and verification steps</summary>
 <p>Choose Browser AI and load Qwen to enable the diagnostic, patch and review agents. They share one local model. Rule search uses deterministic checks only. Independent cases stay outside the prompts.</p><div id="activity" aria-live="polite">Waiting for a run.</div></details>
 <div class="steps"><b>1　Choose code</b><b>2　Run tests</b><b>3　Verify repair</b></div>
-<details id="repository"><summary>Import Python functions from public GitHub or ZIP</summary><p>Paste a public GitHub repository URL or upload a ZIP you can share with this server. Private links require a ZIP. Up to 4 MB, 500 entries and 1 MB of scanned Python source. Select one of up to 60 supported functions.</p><input id="repo" placeholder="https://github.com/owner/repository" aria-label="GitHub repository"><input id="ref" placeholder="Default branch" aria-label="Branch or commit" size="14"><button onclick="project()">Load GitHub</button> or <input type="file" accept=".zip" id="zip"><input id="search" placeholder="Search functions by task, file or name" hidden><p id="msg"></p><div id="impact"></div><select id="pick" hidden style="max-width:100%"></select></details>
+<details id="repository"><summary>Import Python functions from public GitHub or ZIP</summary><p>Paste a public GitHub repository URL or upload a ZIP you can share with this server. Private links require a ZIP. Up to 4 MB, 500 entries and 1 MB of scanned Python source. Browse up to 60 top-level functions. Only entries marked Test can run.</p><input id="repo" placeholder="https://github.com/owner/repository" aria-label="GitHub repository"><input id="ref" placeholder="Default branch" aria-label="Branch or commit" size="14"><button onclick="project()">Load GitHub</button> or <input type="file" accept=".zip" id="zip"><input id="search" placeholder="Search functions by task, file or name" hidden><p id="msg"></p><div id="impact"></div><select id="pick" hidden style="max-width:100%"></select></details>
 <section><article><div class="row"><h2>Source function</h2><button onclick="$('file').click()">Import function</button><input type="file" id="file" accept=".py,.java,.js" hidden></div>
 <label for="spec">Expected behavior</label><textarea id="spec" rows="2"></textarea>
 <label for="code">Source code</label><label for="language">Language</label><select id="language"><option value="python">Python</option><option value="java">Java</option><option value="javascript">JavaScript</option></select><p>Java and JavaScript support one named scalar function, braced if/else, comparisons and scalar returns. Rule search and AI candidates are checked in a bounded interpreter. No loops, calls or arithmetic.</p><textarea id="code" spellcheck="false" rows="6"></textarea>
@@ -88,7 +88,7 @@ function retrieve(query){
 }
 function searchProject(){
  const q=val('search'),matches=retrieve(q).filter(x=>!q||x.score>0)
- $('pick').replaceChildren(new Option(matches.length?'Choose a function':'No matching functions',''),...matches.map(({x,i})=>new Option(x.label,i)))
+ $('pick').replaceChildren(new Option(matches.length?'Choose a function':'No matching functions',''),...matches.map(({x,i})=>new Option((x.inspectOnly?'View only · ':'Test · ')+x.label,i)))
 }
 $('search').oninput=searchProject
 $('privacy').textContent='One Python, Java or JavaScript function at a time · Integers and booleans · No loops, imports or calls. Only use sample code. The server processes submitted files and tests.'
@@ -382,9 +382,13 @@ async function project(file){
  let list=file?await (await fetch('/archive',{method:'POST',headers:{'Content-Type':'application/json'},body:file})).json():await post('github',{repo:val('repo'),ref:val('ref')})
  if(list.error)throw Error(list.error)
  indexProject(list);$('search').hidden=false;$('search').value='';searchProject()
- pick.onchange=()=>{if(pick.value!==''){let file=list[pick.value];load({...file,tests:[],hidden:[]});
- activeProject=file;const panel=$('impact'); panel.replaceChildren()
+ pick.onchange=()=>{if(pick.value!==''){let file=list[pick.value];if(!file.inspectOnly)load({...file,tests:[],hidden:[]});
+ activeProject=file.inspectOnly?null:file;const panel=$('impact'); panel.replaceChildren()
  element(panel,'b','Archive SHA-256 · '+file.snapshot.slice(0,16))
+ if(file.inspectOnly){
+  context=[];element(panel,'p','View only · This function is outside the interpreter subset. The editor is unchanged. Showing up to 6,000 characters.')
+  element(panel,'pre',file.code)
+ }
  element(panel,'h3',file.name+' · '+file.impact.length+' potential callers')
  element(panel,'p','Static name matches, up to four levels and 32 callers. Select a caller to inspect its path. Aliases can be missed and duplicate names can give false matches.')
  const path=element(panel,'p','')
@@ -398,8 +402,9 @@ async function project(file){
   element(row,'span',' → '+edge.target)
  }
  if(!file.impact.length)element(panel,'p','No direct caller names found.')
-  context=retrieve(file.label+' '+file.spec).filter(m=>m.score>0&&m.x!==file).slice(0,2).map(m=>m.x);$('msg').textContent='Selected '+file.label+(context.length?' · Related context for Qwen: '+context.map(x=>x.label).join(', '):'')}}
- pick.hidden=false;$('impact').before(pick);$('msg').textContent=list.length+' supported functions. Add expected behavior and test cases after selection.'
+  if(file.inspectOnly){$('msg').textContent='Inspecting '+file.label;return}
+ context=retrieve(file.label+' '+file.spec).filter(m=>m.score>0&&m.x!==file).slice(0,2).map(m=>m.x);$('msg').textContent='Selected '+file.label+(context.length?' · Related context for Qwen: '+context.map(x=>x.label).join(', '):'')}}
+ pick.hidden=false;$('impact').before(pick);$('msg').textContent=list.length+' functions listed · '+list.filter(x=>!x.inspectOnly).length+' testable. Choose a function below. View-only entries leave the editor unchanged.'
  }catch(e){$('msg').textContent=e.message}
 }
 $('zip').onchange=e=>project(e.target.files[0])

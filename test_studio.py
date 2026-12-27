@@ -24,3 +24,9 @@ class Studio(unittest.TestCase):
         self.assertEqual(a['preferences'],b['preferences'])
         self.assertNotEqual(a['decision'],b['decision'])
         self.assertGreater(report()['groups'],0)
+
+    def test_inspection_only(self):
+        from projects import scan
+        from test_phase import archive
+        result=scan(archive({'example.py':'def f(n): return external(n)'}))
+        self.assertTrue(result[0]['inspectOnly'])
