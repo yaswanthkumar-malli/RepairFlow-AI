@@ -92,6 +92,9 @@ def scan(raw):
         for item in items:
             item['impact']=resolved_paths(item['label'],reverse)
             item['snapshot']=snapshot
+            if item.get('language'):
+                item.update(impact=[],callers=[])
+                continue
             tests=discovered.get(item['name'],{})
             if not item['inspectOnly'] and len(definitions[item['name']])==1 and None not in tests.values():
                 item['assertions']=list(tests.values())[:24]
@@ -107,11 +110,16 @@ def scan(raw):
                 raise ValueError('Unsafe or duplicate archive path.')
             seen.add(path)
             if (f.external_attr>>16)&0o170000==0o120000:continue
-            if not f.filename.endswith('.py') or f.file_size>80000:continue
+            if not f.filename.endswith(('.py','.java','.js')) or f.file_size>80000:continue
             total+=f.file_size
-            if total>1000000:raise ValueError('Python sources exceed 1 MB.')
+            if total>1000000:raise ValueError('Source files exceed 1 MB.')
             try:
                 src=archive.read(f).decode('utf-8-sig')
+                if path.suffix!='.py':
+                    for item in scalar_methods(src,path):
+                        if len(items)>=60:break
+                        items.append(item)
+                    continue
                 tree=ast.parse(src)
             except (SyntaxError,UnicodeError,RecursionError):continue
             from suite import assertions
@@ -165,5 +173,27 @@ def scan(raw):
                         spec=(ast.get_docstring(fn) or '')[:500],inspectOnly=target is inspect_only))
 
     items.extend(inspect_only[:60-len(items)])
-    if not items:raise ValueError('No supported Python functions. ZIP scanning accepts small standalone .py functions without imports inside them, loops or calls. Open single Java or JS snippets with Import function.')
+    if not items:raise ValueError('No matching functions. Try a smaller project with top-level Python functions, named JS functions or scalar Java methods.')
     return finish()
+
+
+def scalar_methods(src,path):
+    # Conservative lexical discovery only. Revalidate each snippet in the bounded grammar.
+    from languages import normalize
+    lang='java' if path.suffix=='.java' else 'javascript'
+    header=(r'(?:public\s+)?(?:static\s+)?(?:int|boolean)\s+' if lang=='java' else r'(?:export\s+)?function\s+')
+    pattern=re.compile(r'(?m)^[ \t]*'+header+r'([A-Za-z_]\w*)\s*\([^(){}]{1,240}\)\s*\{')
+    masked=re.sub(r'''//[^\n]*|/\*[\s\S]*?(?:\*/|\Z)|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`''',
+                  lambda m:' '*len(m[0]),src)
+    for match in pattern.finditer(masked):
+        depth=1
+        for i in range(match.end(),min(len(src),match.start()+6000)):
+            depth+=(masked[i]=='{')-(masked[i]=='}')
+            if depth:continue
+            code=src[match.start():i+1].strip()
+            if lang=='javascript':code=re.sub(r'^export\s+','',code)
+            try:parse(normalize(code,lang))
+            except (SyntaxError,ValueError,RecursionError):break
+            yield dict(language=lang,code=code,name=match[1],spec='',limit='',inspectOnly=False,
+                       label=f'{path} / {match[1]}')
+            break

@@ -23,3 +23,17 @@ class SuiteTests(unittest.TestCase):
     def test_protected(self):
         for path in ('suite','sample'):
             self.assertIn(TestClient(app).post('/'+path,json={}).status_code,(401,503))
+
+    def test_mixed_archive(self):
+        result=scan(archive({'Price.java':'class Price {\n public static int fare(int n) { if (n > 18) {return 120;} return 60;}\n}',
+                             'price.js':'export function fare(n) { if (n > 18) {return 120;} return 60;}',
+                             'price.py':'def fare(n): return n>18'}))
+        self.assertEqual([x.get('language','python') for x in result],['java','javascript','python'])
+        from engine import process
+        for item in result[:2]:
+            report=process(dict(code=item['code'],language=item['language'],tests=[[17,60],[18,120]],hidden=[[19,120]]))
+            self.assertEqual(report['decision'],'passed')
+
+    def test_ignore_comments_and_calls(self):
+        with self.assertRaises(ValueError):
+            scan(archive({'x.js':'/*\nfunction fake(x){return x;}\n*/\nfunction foo(n){return external(n);}'}))

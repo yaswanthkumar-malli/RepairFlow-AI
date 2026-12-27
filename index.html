@@ -17,6 +17,23 @@ main{width:100%;min-height:100svh}
 #repository input,#repository select{max-width:100%}
 #msg,#impact{overflow-wrap:anywhere}
 @media(max-width:700px){nav{position:static}#workspace [id]{scroll-margin-top:12px}.right{max-width:100%;overflow-wrap:anywhere}}
+#workspace [hidden]{display:none!important}
+#pageHead{margin:4px 0 22px}#crumb{letter-spacing:1.6px;font-size:11px;color:#6554c6;font-weight:700}
+#pageHead h2{margin:2px 0;font-size:29px;letter-spacing:-1px}
+#pageHead a{font-weight:600;text-decoration:none;color:#4639ae;border:1px solid #d7d7ee;background:white;padding:9px 14px;border-radius:9px}
+#pageHead a:hover{background:#eeedff}
+#studio>.row{padding:12px 16px;background:#edeefa;border-radius:12px}
+#workspace>details{padding:clamp(16px,2vw,32px);background:white;border:1px solid #dedfec;border-radius:16px}
+#workspace>details>p{max-width:85ch}
+#studio section{align-items:start;gap:20px}
+#studio article,#results{box-shadow:0 3px 14px #20204108;border:1px solid #dfe2ee}
+#studio textarea#code{min-height:250px;background:#11192c;color:#eef2ff;line-height:1.65;padding:20px}
+#syntax{display:block;margin:10px 0}
+#activity p,#pulse:not(:empty){padding:12px 16px;border-radius:9px;background:#f0f1fa;overflow-wrap:anywhere}
+#rail button{justify-self:end}#rail a{padding:14px}
+#workspace #run{width:100%;padding:13px}
+#workspace #status:not(:empty){padding:14px;background:#fff4da}
+#workspace #emptyReport{display:block;padding:28px;background:white;border-radius:12px}
 </style><div id="login">
 <div class="access">
 <div class="brand"><svg viewBox="0 0 36 36" width="36" height="36"><rect width="36" height="36" rx="10" fill="#6146ed"/><path stroke="white" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.2" fill="none" d="M7 27L18 8l11 19M12 21h12"/></svg>Asterline</div>
@@ -35,20 +52,20 @@ main{width:100%;min-height:100svh}
 <div class="proof"><b>✓　6 checks passed</b><span>4 visible　·　2 hidden</span></div></div>
 <p>Compare a proposed change with the original and verify it against cases the model never saw.</p></div>
 </div></div><nav><div class="brand"><button id="menu" popovertarget="rail" aria-label="Navigation menu"><svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button><svg viewBox="0 0 36 36" width="36" height="36"><rect width="36" height="36" rx="10" fill="#6146ed"/><path stroke="white" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.2" fill="none" d="M7 27L18 8l11 19M12 21h12"/></svg>Asterline</div><div class="right"><span id="account"></span><button onclick="historyList()">Run history</button><button id="logout">Sign out</button></div></nav><main><div id="history"></div><div id="workspace" hidden>
-<aside id="rail" popover><button popovertarget="rail" popovertargetaction="hide">Close menu</button><small>ASTERLINE</small><a href="#studio" class="active">Workspace</a><a href="#repository">Repository</a><a href="#projects">Project files</a><a href="#agents">Agents</a><a href="#research">Benchmarks</a><a href="#evidence">Evidence</a></aside><div id="studio"></div>
-<div class="row"><h2>Verification studio</h2><select id="example" aria-label="Load example"><option>Example · Ticket price</option><option>Example · Cart total</option><option>Example · False fix</option></select></div>
-<details id="research"><summary>Compare verification methods</summary><p>Four synthetic decisions in three languages. Compare visible-only acceptance with independent verification. These use the same interpreter and rule search across languages.</p>
+<aside id="rail" popover><button popovertarget="rail" popovertargetaction="hide">Close menu</button><small>ASTERLINE</small><a href="#studio" class="active">Workspace</a><a href="#repository">Repository</a><a href="#projects">Saved work</a><a href="#agents">Agent activity</a><a href="#research">Benchmarks</a><a href="#evidence">Test report</a></aside><div class="row" id="pageHead"><div><small id="crumb">ASTERLINE / WORKSPACE</small><h2 id="viewTitle">Verification studio</h2></div><div class="right"><a id="backStudio" href="#studio">Back to workspace</a><a href="#repository" id="quickImport">Import repository</a><a href="#agents" id="quickAgents">Agent activity</a></div></div><div id="studio">
+<div class="row"><b>Start with an example or import your own function</b><select id="example" aria-label="Load example"><option>Example · Ticket price</option><option>Example · Cart total</option><option>Example · False fix</option></select></div>
+<details id="research"><summary>Compare verification methods</summary><p>See how often a proposed fix passes the visible tests but fails new inputs. This runs four built-in examples in three languages and leaves your code unchanged. Compare visible-only acceptance with independent verification. These use the same interpreter and rule search across languages.</p>
 <p>Upstream replay / QuixBugs 4257f44 / Bitcount 0 of 9 to 9 of 9 / GCD 1 of 6 to 6 of 6. Recorded with two task-specific transformations and bounded simulation. Separate from general repair accuracy.</p><button id="benchmark">Run 12 examples</button><div id="metrics" style="overflow:auto" aria-live="polite"></div></details>
 <details id="projects"><summary>Project files</summary>
-<p>Download an encrypted copy of the function, requirement and tests. Reopen it with the same sign-in account. The server processes the file without keeping a copy. Changing the server secret makes old files unreadable. Keep your original source.</p>
-<button id="seal">Download project</button> <button id="reopen">Open project</button><input type="file" id="bundle" accept=".asterline" hidden><p role="status" id="fileStatus"></p></details>
+<p>Save just the current function, requirement and tests in a .asterline file to continue later. This does not include the repository or download a fix. Reopen it with the same sign-in account. The server processes the file without keeping a copy. Changing the server secret makes old files unreadable. Keep your original source.</p>
+<button id="seal">Save encrypted workspace</button> <button id="reopen">Restore workspace</button><input type="file" id="bundle" accept=".asterline" hidden><p role="status" id="fileStatus"></p></details>
 <details id="agents"><summary>Agents and verification steps</summary>
-<p>Choose Browser AI and load Qwen to enable the diagnostic, patch and review agents. They share one local model. Rule search uses deterministic checks only. Independent cases stay outside the prompts.</p><div id="activity" aria-live="polite">Waiting for a run.</div></details>
-<div class="steps"><b>1　Choose code</b><b>2　Run tests</b><b>3　Verify repair</b></div>
-<details id="repository"><summary>Import Python functions from public GitHub or ZIP</summary><p>Paste a public GitHub repository URL or upload a ZIP you can share with this server. Private links require a ZIP. Up to 4 MB, 500 entries and 1 MB of scanned Python source. Browse up to 60 top-level functions. Only entries marked Test can run.</p><button onclick="project(null,true)">Try multi-file example</button> <input id="repo" placeholder="https://github.com/owner/repository" aria-label="GitHub repository"><input id="ref" placeholder="Default branch" aria-label="Branch or commit" size="14"><button onclick="project()">Load GitHub</button> or <input type="file" accept=".zip" id="zip"><input id="search" placeholder="Search functions by task, file or name" hidden><p id="msg" role="status"></p><div id="inventory"></div><div id="suite"></div><div id="impact"></div><select id="pick" hidden style="max-width:100%"></select></details>
+<p>Choose Browser AI and load Qwen to enable the diagnostic, patch and review agents. They share one local model. Rule search uses deterministic checks only. Independent cases stay outside the prompts.</p><div id="activity" aria-live="polite">No activity yet. Run tests in the workspace, then select Repair &amp; verify to start a repair.</div></details>
+<div class="steps"><b>1　Choose code</b><b>2　Run tests</b><b>3　Verify repair</b></div><div id="pulse" role="status"></div>
+<details id="repository"><summary>Import from public GitHub or ZIP</summary><p>Paste a public GitHub repository URL or upload a ZIP you can share with this server. Private links require a ZIP. Up to 4 MB, 500 entries and 1 MB of scanned source. Browse up to 60 Python functions, Java methods or named JavaScript functions. Test discovery and caller analysis currently cover Python only. Only entries marked Test can run.</p><button onclick="project(null,true)">Try multi-file example</button> <input id="repo" placeholder="https://github.com/owner/repository" aria-label="GitHub repository"><input id="ref" placeholder="Default branch" aria-label="Branch or commit" size="14"><button onclick="project()">Load GitHub</button> or <input type="file" accept=".zip" id="zip"><input id="search" placeholder="Search functions by task, file or name" hidden><p id="msg" role="status"></p><div id="inventory"></div><div id="suite"></div><div id="impact"></div><select id="pick" hidden style="max-width:100%"></select></details>
 <section><article><div class="row"><h2>Source function</h2><button onclick="$('file').click()">Import function</button><input type="file" id="file" accept=".py,.java,.js" hidden></div>
 <label for="spec">Expected behavior</label><textarea id="spec" rows="2"></textarea>
-<label for="code">Source code</label><label for="language">Language</label><select id="language"><option value="python">Python</option><option value="java">Java</option><option value="javascript">JavaScript</option></select><p>Java and JavaScript support one named scalar function, braced if/else, comparisons and scalar returns. Rule search and AI candidates are checked in a bounded interpreter. No loops, calls or arithmetic.</p><textarea id="code" spellcheck="false" rows="6"></textarea>
+<label for="language">Language</label><select id="language"><option value="python">Python</option><option value="java">Java</option><option value="javascript">JavaScript</option></select><small id="syntax"></small><label for="code">Source code</label><textarea id="code" spellcheck="false" rows="6"></textarea>
 <label for="mode">Repair method</label><select id="mode"><option value="rules">Rule search · baseline</option><option value="ollama">Ollama · local AI</option></select>
 <p id="loader" role="status"></p><small id="aiState"></small><button id="connect">Connect AI</button> <button id="generate" disabled>Draft with AI</button>
 <p id="modelHint"></p><input id="model" value="qwen2.5-coder:1.5b" hidden>
@@ -56,7 +73,7 @@ main{width:100%;min-height:100svh}
 <label>Visible tests</label><small>Inputs are function arguments. Expected output is the correct answer you supply. For the ticket example, age 18 should cost 120.</small><textarea id="tests"></textarea><small>Separate inputs with commas. Use integers or true / false.</small>
 <label>Hidden checks</label><textarea id="hiddenCases"></textarea><small>Used only to verify a fix. Never sent to the model.</small>
 <p>Review the expected outputs before testing.</p><button class="primary" id="run">Run tests →</button></article></section>
-<div id="status" role="status"></div><div id="evidence"><small id="emptyReport">Run tests to see evidence here.</small></div><article id="results" hidden></article>
+<div id="status" role="status"></div></div><div id="evidence"><small id="emptyReport">No current report. Run a test in the workspace to compare expected and actual values.</small></div><article id="results" hidden></article></div>
 <small id="privacy"></small></div>
 </main><script>
 const hosted=false,cloud=false
@@ -72,13 +89,31 @@ fetch('/auth/session').then(r=>r.json()).then(s=>{
 }).catch(()=>{$('authError').textContent='Sign-in is unavailable. Please retry later.'});
 $('logout').onclick=async()=>{await fetch('/auth/logout',{method:'POST'});log=[];location.reload()};
 let activeProject=null
-document.querySelectorAll('#rail a').forEach(link=>link.onclick=()=>{
- $('rail').hidePopover()
- document.querySelectorAll('#rail a').forEach(x=>x.classList.toggle('active',x===link))
- const panel=$(link.hash.slice(1));if(panel.tagName==='DETAILS')panel.open=true
-})
+const pages={studio:'Verification studio',repository:'Repository',projects:'Saved work',agents:'Agent activity',research:'Benchmarks',evidence:'Test report'}
+for(const id of ['repository','projects','agents','research']){
+ const panel=$(id);$('workspace').append(panel);panel.open=true
+ panel.querySelector('summary').hidden=true
+}
+function route(){
+ const id=Object.hasOwn(pages,location.hash.slice(1))?location.hash.slice(1):'studio'
+ for(const key of Object.keys(pages))$(key).hidden=key!==id
+ $('viewTitle').textContent=pages[id]
+ $('crumb').textContent='ASTERLINE  /  '+(id==='studio'?'WORKSPACE':'VERIFICATION')
+ $('backStudio').hidden=id==='studio'
+ $('quickImport').hidden=$('quickAgents').hidden=id!=='studio'
+ for(const a of document.querySelectorAll('#rail a')){
+ const active=a.hash==='#'+id
+ a.classList.toggle('active',active)
+ if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')
+ }
+ window.scrollTo(0,0)
+}
+window.addEventListener('hashchange',route)
+$('rail').onclick=e=>{if(e.target.closest('a'))$('rail').hidePopover()}
+route()
 function activity(name,note){
- element($('activity'),'p',name+' · '+note)
+ element($('activity'),'p',new Date().toLocaleTimeString()+' / '+name+' · '+note)
+ $('pulse').textContent=name+' · '+String(note).slice(0,115)
 }
 let library=[],vectors=[],idf=new Map(),context=[]
 function terms(t){return (t.replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase().match(/[a-z0-9]+/g)||[]).filter(x=>!['true','false','the','return','def','and','else','for'].includes(x))}
@@ -255,15 +290,39 @@ const examples=[
 ['def ticket(age):\n    if age > 18:\n        return 120\n    return 60','A ticket costs 120 for ages 18 and above, otherwise 60.',[[12,60],[17,60],[18,120],[30,120]],[[10,60],[19,120]]],
 ['def total(price, count):\n    return price + count','Multiply the unit price by the number of items.',[[3,4,12],[10,0,0],[2,7,14]],[[100,8,800]]],
 ['def fee(n):\n    return n > 5','Return true only for 5.',[[5,true],[3,false]],[[6,false]]]]
-function load(d){activeProject=null;$('impact').replaceChildren();$('language').value=d.language||'python';context=[];$('code').value=d.code;$('spec').value=d.spec;$('tests').value=JSON.stringify(d.tests);$('hiddenCases').value=JSON.stringify(d.hidden);$('mode').selectedIndex=d.browserAI?2:d.ai&&!hosted?1:0;$('model').value=d.model||'qwen2.5-coder:1.5b';panels.forEach(renderRows);modeUI();reset()}
-function reset(){$('emptyReport').hidden=false;step(1);$('results').hidden=true;$('status').textContent=''}
-for(const [language,header] of [['java','public static int ticket(int age)'],['javascript','function ticket(age)']]){
- $('example').add(new Option(language==='java'?'Java · Ticket price':'JavaScript · Ticket price'))
- examples.push([header+' { if (age > 18) { return 120; } return 60; }',...examples[0].slice(1),language])
+function load(d){$('example').selectedIndex=-1;activeProject=null;$('impact').replaceChildren();$('language').value=d.language||'python';context=[];$('code').value=d.code;$('spec').value=d.spec;$('tests').value=JSON.stringify(d.tests);$('hiddenCases').value=JSON.stringify(d.hidden);$('mode').selectedIndex=d.browserAI?2:d.ai&&!hosted?1:0;$('model').value=d.model||'qwen2.5-coder:1.5b';panels.forEach(renderRows);modeUI();syntaxHint();reset()}
+function reset(){$('pulse').textContent='';$('emptyReport').hidden=false;step(1);$('results').hidden=true;$('status').textContent=''}
+function syntaxHint(){
+ $('example').options[3].disabled=val('language')!=='python'
+ $('syntax').textContent=val('language')==='python'?'One Python function with scalar values, conditions and basic integer arithmetic. No loops or calls.':'One named function or method with scalar parameters, comparisons, braced conditions and returns. No loops, calls or arithmetic.'
 }
-$('language').onchange=reset
-$('example').onchange=()=>{let [code,spec,tests,hidden,language]=examples[$('example').selectedIndex];load({code,spec,tests,hidden,language})}
-$('example').onchange()
+const cart=examples[1]
+examples[1]=['def discount(count):\n    if count > 10:\n        return 20\n    return 0','Return 20 for orders of 10 or more items, otherwise 0.',[[9,0],[10,20],[15,20]],[[11,20],[1,0]]]
+examples.push(cart)
+$('example').options[1].text='Example / Bulk discount'
+$('example').add(new Option('Cart total (Python only)'))
+function chooseExample(i,lang){
+ if(i===3&&lang!=='python')i=1
+ let [code,spec,tests,hidden]=examples[i]
+ if(lang!=='python'){
+ const [name,arg,bound,high,low]=[['ticket','age',18,120,60],['discount','count',10,20,0],['fee','n',5,'true','false']][i]
+ const head=lang==='java'?'public static '+(i===2?'boolean':'int')+' '+name+'(int '+arg+')':'function '+name+'('+arg+')'
+ code=head+' {\n    if ('+arg+' > '+bound+') {\n        return '+high+';\n    }\n    return '+low+';\n}'
+ }
+ const mode=val('mode')
+ load({code,spec,tests,hidden,language:lang})
+ $('mode').value=mode;modeUI();$('example').selectedIndex=i
+ $('example').options[3].disabled=lang!=='python'
+}
+$('language').onchange=()=>{
+ const i=$('example').selectedIndex
+ $('example').options[3].disabled=val('language')!=='python'
+ if(i>=0)chooseExample(i,val('language'))
+ else{syntaxHint();reset();$('pulse').textContent='Custom source preserved. Paste matching code or select an example.'}
+}
+$('example').onchange=()=>chooseExample($('example').selectedIndex,val('language'))
+$('studio').addEventListener('input',e=>{if(e.target.closest('section')&&!['language','mode','model'].includes(e.target.id))$('example').selectedIndex=-1})
+chooseExample(0,'python')
 $('file').onchange=async e=>{let f=e.target.files[0];if(f && f.size>24000){$('status').textContent='Choose a single short function.';return}
  if(f)load({language:Object.keys(extensions).find(k=>f.name.toLowerCase().endsWith(extensions[k])),code:await f.text(),spec:'',tests:[],hidden:[]})}
 document.querySelector('section').oninput=reset
@@ -282,7 +341,7 @@ async function post(path,data={}){
 function element(parent,tag,s,cls=''){let e=document.createElement(tag);e.textContent=s;e.className=cls;parent.append(e);return e}
 function save(name,s){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s]));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 function show(d,r){$('emptyReport').hidden=true;
- openWork();step(d.preview?2:3);let root=$('results');root.hidden=false;root.replaceChildren()
+ location.hash='evidence';route();openWork();step(d.preview?2:3);let root=$('results');root.hidden=false;root.replaceChildren()
  let safe=r.checks.every(x=>x.ok),n=r.before.filter(x=>!x.ok).length
  element(root,'span',d.preview?'Test runner':d.browserAI?'Browser AI':d.ai?'Model repair':'Rule search','tag')
  element(root,'h2',d.preview&&n?'Test failure found':!safe?'Hidden check failed · repair rejected':r.patch&&!r.checks.length?'Independent tests required':r.patch?'Proposed fix · ready for review':n?'Unresolved':'Visible tests passed')
@@ -345,7 +404,7 @@ let table=element(root,'table',''),head=element(table,'tr','')
      element(box,'button','Add input for review').onclick=()=>{
       load({...d,tests:[...d.tests,[...w.inputs,'']]})
       const field=$('testsGrid').lastElementChild.querySelectorAll('input')[1]
-      field.focus();field.scrollIntoView({block:'center'})
+      location.hash='studio';route();field.focus();field.scrollIntoView({block:'center'})
      }
     }
    }
@@ -371,7 +430,7 @@ let table=element(root,'table',''),head=element(table,'tr','')
  }
  if(r.patch&&!r.checks.length)element(root,'p','No independent checks supplied. Add unseen inputs before relying on this fix.','bad')
 
- if(d.preview){root.scrollIntoView();return}
+ if(d.preview){window.scrollTo(0,0);return}
   element(root,'button','Download review notes').onclick=()=>{
  const lines=['Asterline verification',d.language+' · '+(r.decision||r.reason),'Visible failures before change: '+n,'Independent checks passed: '+count(r.checks),r.reason]
  for(const t of r.checks.filter(t=>!t.ok))lines.push('Input '+t.args+' expected '+t.expected+' but got '+t.actual)
@@ -384,10 +443,10 @@ let table=element(root,'table',''),head=element(table,'tr','')
  element(root,'button','Export report').onclick=()=>save('report.json',JSON.stringify({input:d,result:r},null,2))
  if(d.language!=='python')element(root,'button','Export test cases').onclick=()=>save('cases.json',JSON.stringify({tests:d.tests,hidden:d.hidden},null,2))
  else element(root,'button','Export pytest tests').onclick=()=>save('test_corrected.py','from corrected import '+d.code.match(/def\s+(\w+)/)[1]+'\n\n'+[...d.tests,...d.hidden].map((a,i)=>'def test_case_'+i+'():\n    assert '+d.code.match(/def\s+(\w+)/)[1]+'('+a.slice(0,-1).join(', ')+') == '+a.at(-1)).join('\n\n').replace(/\btrue\b/g,'True').replace(/\bfalse\b/g,'False')+'\n')
- root.scrollIntoView({behavior:'smooth'})
+ window.scrollTo(0,0)
 }
 async function execute(action){
- if(busy)return;busy=true;reset();$('activity').replaceChildren();$('agents').open=true
+ if(busy)return;location.hash='studio';busy=true;reset();$('activity').replaceChildren();$('agents').open=true
  activity('Coordinator',action==='preview'?'Checking original behavior':val('mode')==='browser'?'Starting browser AI':'Starting rule search')
  let status=$('status');status.textContent='Working…';$('run').disabled=$('generate').disabled=true
  try{let d={action,language:val('language'),code:val('code'),spec:val('spec'),ai:$('mode').selectedIndex===1,model:val('model')}
@@ -399,7 +458,8 @@ async function execute(action){
  if(!d.preview&&!d.browserAI)activity('Rule search','Trying single operator changes')
  let r=d.preview?await post('run',{...d,browserAI:false,ai:false}):d.browserAI?await browserRun(d):await post('run',d);status.textContent=''
  if(action!=='generate'){
- activity('Interpreter',r.before.filter(t=>!t.ok).length+' visible failures before changes')
+ activity('Interpreter',r.before.filter(t=>t.ok).length+' of '+r.before.length+' visible tests passed on the original function')
+ if(d.preview)activity('Test run complete',r.before.every(t=>t.ok)?'All visible checks passed.':'Open Test report and choose Repair & verify.')
  if(!d.preview){
  if(d.browserAI&&r.patch)d.review=await analyst('Review','Suggest one additional untested input. Do not claim measured cases failed. Do not approve the change.',{original:d.code,candidate:r.patch,visible:r.after.slice(0,4)})
  status.textContent=''
@@ -461,6 +521,7 @@ async function project(file,sample=false){
  pick.onchange=()=>{if(pick.value!==''){let file=list[pick.value];if(!file.inspectOnly){const rows=(file.assertions||[]).map(t=>t.row);load({...file,tests:rows.length>1?rows.slice(0,-1):rows,hidden:rows.length>1?rows.slice(-1):[]})}
  activeProject=file.inspectOnly?null:file;const panel=$('impact'); panel.replaceChildren()
  if(file.assertions?.length)element(panel,'p','Loaded '+file.assertions.length+' assertions by name. Review the expected values before testing.')
+ if(!file.inspectOnly)element(panel,'button','Open in workspace').onclick=()=>{pick.onchange();location.hash='studio'}
  element(panel,'b','Archive SHA-256 · '+file.snapshot.slice(0,16))
  if(file.inspectOnly){
   context=[];element(panel,'p',file.limit||'');element(panel,'p','View only · This function is outside the interpreter subset. The editor is unchanged. Showing up to 6,000 characters.')
@@ -478,7 +539,7 @@ async function project(file,sample=false){
   }
   element(row,'span',' → '+edge.target)
  }
- if(!file.impact.length)element(panel,'p','No direct caller names found.')
+ if(!file.impact.length)element(panel,'p',file.language?'Caller analysis is available for Python only.':'No direct caller names found.')
   if(file.inspectOnly){$('msg').textContent='Inspecting '+file.label;return}
  context=retrieve(file.label+' '+file.spec).filter(m=>m.score>0&&m.x!==file).slice(0,2).map(m=>m.x);$('msg').textContent='Selected '+file.label+(context.length?' · Related context for Qwen: '+context.map(x=>x.label).join(', '):'')}}
  pick.hidden=false;$('impact').before(pick);$('msg').textContent=list.length+' functions listed · '+list.filter(x=>!x.inspectOnly).length+' testable. Choose a function below. View-only entries leave the editor unchanged.'
@@ -522,7 +583,7 @@ $('bundle').onchange=async e=>{
  if(file.size>64000)throw Error('File too large.')
  const data=await post('restore',{token:await file.text()})
  if(confirm('Replace the current editor and tests with this project?')){
- load(data);$('fileStatus').textContent='Project opened. Run the tests to check it.'
+ load(data);location.hash='studio';$('fileStatus').textContent='Project opened. Run the tests to check it.'
  }
  }catch(e){$('fileStatus').textContent=e.message}finally{e.target.value=''}
 }
