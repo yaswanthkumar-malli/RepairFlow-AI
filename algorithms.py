@@ -14,7 +14,7 @@ BINARY = {ast.Add:operator.add, ast.Sub:operator.sub, ast.Mult:operator.mul,
 COMPARE = {ast.Eq:operator.eq, ast.NotEq:operator.ne, ast.Lt:operator.lt,
            ast.Gt:operator.gt, ast.LtE:operator.le, ast.GtE:operator.ge,
            ast.In:lambda a,b:a in b, ast.NotIn:lambda a,b:a not in b}
-FUNCTIONS = dict(len=len, sorted=sorted, sum=sum, min=min, max=max, abs=abs, round=round,
+FUNCTIONS = dict(floor=math.floor,len=len, sorted=sorted, sum=sum, min=min, max=max, abs=abs, round=round,
                  range=range, list=list, str=str, int=int, reversed=lambda a:list(reversed(a)))
 METHODS = {str:('upper','lower','strip','replace','split','join','startswith','endswith','count','find'),
            list:('append','pop','sort','reverse','count','index'),dict:('get',)}
@@ -215,10 +215,10 @@ def sql_variants(parts):
 def statement(parts):
     return 'SELECT %s FROM orders WHERE %s %s ?' % parts
 
-def process(data):
+def process(data,translated=None):
     from engine import rank
     sql=data.get('language')=='sql'
-    original=query(data['code']) if sql else parse(data['code'])
+    original=translated[0] if translated else query(data['code']) if sql else parse(data['code'])
     rows=data['tests']
     hidden=data.get('hidden') or []
     if not rows or len(rows)+len(hidden)>24:raise ValueError('Use 1 to 24 total cases.')
@@ -260,12 +260,14 @@ def process(data):
             result.update(checks=score(original,hidden),reason='All visible tests passed.')
             return result
         stream=sql_variants(original) if sql else variants(original,ranking)
-        if data.get('browserAI'):
+        if translated:stream=translated[1]
+        elif data.get('browserAI'):
             candidate=query(data['proposal']) if sql else parse(data['proposal'])
             if not sql and (candidate.name!=original.name or ast.dump(candidate.args)!=ast.dump(original.args)):
                 raise ValueError('The candidate changed the signature.')
             stream=[candidate]
         for fn in islice(stream,24):
+            if translated:fn,source=fn
             result['attempts']+=1
             after=score(fn,rows)
             baseline=sum(x['ok'] for x in before)
@@ -274,9 +276,10 @@ def process(data):
                                              fixed=sum(x['ok'] for x in after)-preserved))
             if not all(x['ok'] for x in after):continue
             checks=score(fn,hidden)
-            result.update(after=after,checks=checks,patch=statement(fn) if sql else ast.unparse(fn),
+            result.update(after=after,checks=checks,patch=source if translated else statement(fn) if sql else ast.unparse(fn),
                           decision='unverified' if not hidden else 'passed' if all(x['ok'] for x in checks) else 'rejected',
                           reason='Candidate matched all visible cases. Check the independent results.')
+            result['independentPassed']=result['decision']=='passed'
             break
         else:result['reason']='No candidate matched all visible tests within the search limit.'
         return result

@@ -182,9 +182,9 @@ def scan(raw):
 
 def scalar_methods(src,path):
     # Conservative lexical discovery only. Revalidate each snippet in the bounded grammar.
-    from languages import normalize
+    from method_bridge import TYPE,translate
     lang='java' if path.suffix=='.java' else 'javascript'
-    header=(r'(?:public\s+)?(?:static\s+)?(?:int|boolean)\s+' if lang=='java' else r'(?:export\s+)?function\s+')
+    header=(rf'(?:public\s+)?(?:static\s+)?{TYPE}\s+' if lang=='java' else r'(?:export\s+)?function\s+')
     pattern=re.compile(r'(?m)^[ \t]*'+header+r'([A-Za-z_]\w*)\s*\([^(){}]{1,240}\)\s*\{')
     masked=re.sub(r'''//[^\n]*|/\*[\s\S]*?(?:\*/|\Z)|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`''',
                   lambda m:' '*len(m[0]),src)
@@ -195,7 +195,7 @@ def scalar_methods(src,path):
             if depth:continue
             code=src[match.start():i+1].strip()
             if lang=='javascript':code=re.sub(r'^export\s+','',code)
-            try:parse(normalize(code,lang))
+            try:translate(code,lang)
             except (SyntaxError,ValueError,RecursionError):break
             yield dict(language=lang,code=code,name=match[1],spec='',limit='',inspectOnly=False,
                        label=f'{path} / {match[1]}')

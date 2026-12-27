@@ -1,0 +1,30 @@
+[
+  {
+    "java": "public static int total(int price, int count) {\n    return price + count;\n}",
+    "javascript": "function total(price, count) {\n    return price + count;\n}"
+  },
+  {
+    "java": "public static int[] fibonacci(int n) {\n    int[] result = new int[n];\n    int a = 0;\n    int b = 1;\n    for (int i = 0; i < n; i++) {\n        result[i] = a;\n        int next = a - b;\n        a = b;\n        b = next;\n    }\n    return result;\n}",
+    "javascript": "function fibonacci(n) {\n    let result = [];\n    let a = 0;\n    let b = 1;\n    for (let i = 0; i < n; i++) {\n        result.push(a);\n        let next = a - b;\n        a = b;\n        b = next;\n    }\n    return result;\n}"
+  },
+  {
+    "java": "public static int[] sortValues(int[] values) {\n    for (int i = 0; i < values.length; i++) {\n        for (int j = 0; j < values.length - 1; j++) {\n            if (values[j] < values[j + 1]) {\n                int temp = values[j];\n                values[j] = values[j + 1];\n                values[j + 1] = temp;\n            }\n        }\n    }\n    return values;\n}",
+    "javascript": "function sortValues(values) {\n    for (let i = 0; i < values.length; i++) {\n        for (let j = 0; j < values.length - 1; j++) {\n            if (values[j] < values[j + 1]) {\n                let temp = values[j];\n                values[j] = values[j + 1];\n                values[j + 1] = temp;\n            }\n        }\n    }\n    return values;\n}"
+  },
+  {
+    "java": "public static int find(int[] values, int target) {\n    int left = 0;\n    int right = values.length - 1;\n    while (left < right) {\n        int mid = (left + right) / 2;\n        if (values[mid] == target) {\n            return mid;\n        }\n        if (values[mid] < target) {\n            left = mid + 1;\n        } else {\n            right = mid - 1;\n        }\n    }\n    return -1;\n}",
+    "javascript": "function find(values, target) {\n    let left = 0;\n    let right = values.length - 1;\n    while (left < right) {\n        let mid = Math.floor((left + right) / 2);\n        if (values[mid] === target) {\n            return mid;\n        }\n        if (values[mid] < target) {\n            left = mid + 1;\n        } else {\n            right = mid - 1;\n        }\n    }\n    return -1;\n}"
+  },
+  {
+    "java": "public static String clean(String text) {\n    return text.trim().toUpperCase();\n}",
+    "javascript": "function clean(text) {\n    return text.trim().toUpperCase();\n}"
+  },
+  {
+    "java": "public static int stock(Map<String, Integer> items, String key) {\n    return items.getOrDefault(key, 1);\n}",
+    "javascript": "function stock(items, key) {\n    return items[key] ?? 1;\n}"
+  },
+  {
+    "java": "public static double average(double a, double b) {\n    return (a + b) * 2;\n}",
+    "javascript": "function average(a, b) {\n    return (a + b) * 2;\n}"
+  }
+]

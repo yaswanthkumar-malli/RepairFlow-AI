@@ -160,6 +160,12 @@ def process(d):
         except ValueError:return algorithms.process(d)
         if any(type(v) not in (bool,int) for row in d['tests']+(d.get('hidden') or []) for v in row):
             return algorithms.process(d)
+    if d.get('language') in ('java','javascript'):
+        from languages import normalize
+        try:normalize(d['code'],d['language'])
+        except ValueError:
+            from method_bridge import process as bridge
+            return bridge(d)
     from languages import process as multilingual
     result=multilingual(d, process_python)
     if result.get('patch'):

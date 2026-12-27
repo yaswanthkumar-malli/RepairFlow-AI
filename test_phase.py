@@ -45,7 +45,9 @@ class PhaseTests(unittest.TestCase):
         self.assertEqual(process(data)['decision'],'unverified')
 
     def test_foreign_grammar(self):
-        for condition in ('x > 0 > 1','x - 1 > 0','x == f(x)'):
+        report=process(dict(language='javascript',code='function f(x){if (x - 1 > 0){return true;} return false;}',tests=[[1,False],[2,True]]))
+        self.assertTrue(all(row['ok'] for row in report['before']))
+        for condition in ('x > 0 > 1','x == f(x)'):
             with self.assertRaises(ValueError):
                 process(dict(language='javascript',code='function f(x){if ('+condition+'){return true;} return false;}',tests=[[1,True]]))
 
