@@ -2,3 +2,7 @@ __pycache__/
 *.sqlite*
 .env
 .venv/
+
+.env.*
+client_secret*.json
+.vercel/

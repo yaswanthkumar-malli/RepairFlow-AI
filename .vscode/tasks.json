@@ -2,7 +2,7 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "RepairFlow: Run website",
+      "label": "Asterline: Run website",
       "type": "process",
       "command": "python",
       "args": [
@@ -26,7 +26,7 @@
       }
     },
     {
-      "label": "RepairFlow: Run all tests",
+      "label": "Asterline: Run all tests",
       "type": "process",
       "command": "python",
       "args": [
@@ -48,7 +48,7 @@
       }
     },
     {
-      "label": "RepairFlow: Run benchmark",
+      "label": "Asterline: Run benchmark",
       "type": "process",
       "command": "python",
       "args": [

@@ -15,7 +15,16 @@ enabled=bool(os.getenv('REPAIRFLOW_MODEL') and os.getenv('REPAIRFLOW_AI_URL') an
 from authentication import install
 install(app)
 @app.get('/')
-def homepage():
+def homepage(request:Request):
+    if not app.state.providers or not request.scope.get('session',{}).get('identity'):
+        public=page.split('<nav>')[0]+'''<script>
+fetch('/auth/session',{cache:'no-store'}).then(r=>r.json()).then(s=>{
+  for(const provider of s.providers)document.getElementById(provider+'Login').hidden=false
+  document.getElementById('authError').textContent=s.providers.length?'':'Sign-in is being configured. Processing is disabled.'
+}).catch(()=>document.getElementById('authError').textContent='Sign-in unavailable. Please reload.')
+</script></html>'''
+        return HTMLResponse(public,headers={'X-Frame-Options':'DENY'})
+
     return HTMLResponse(page.replace('const hosted=false,cloud=false','const hosted=true,cloud='+json.dumps(enabled)),
                         headers={'Cache-Control':'no-store','X-Frame-Options':'DENY'})
 
@@ -28,8 +37,11 @@ async def endpoint(action:str,request:Request):
     if action not in ('run','github','archive'):
         return JSONResponse({'error':'Unknown action'},404)
     try:
-        raw=await request.body()
-        if len(raw)>(4000000 if action=='archive' else 50000):raise ValueError('Input too large')
+        limit=4000000 if action=='archive' else 50000
+        raw=bytearray()
+        async for chunk in request.stream():
+            if len(raw)+len(chunk)>limit:raise ValueError('Input too large')
+            raw.extend(chunk)
         if action=='archive':return await run_in_threadpool(scan,raw)
         data=json.loads(raw)
         if action=='github':

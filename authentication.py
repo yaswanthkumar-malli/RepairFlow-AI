@@ -19,6 +19,8 @@ def install(app):
             oauth.register(name, client_id=os.environ[prefix+'_CLIENT_ID'], client_secret=os.environ[prefix+'_CLIENT_SECRET'], server_metadata_url=metadata, client_kwargs={'scope':'openid profile email', 'code_challenge_method':'S256'})
             providers.append(name)
 
+    app.state.providers=providers
+
     @app.middleware('http')
     async def access(request, call_next):
         public = request.url.path in ('/', '/health', '/auth/session') or request.url.path.startswith('/auth/login/') or request.url.path.startswith('/auth/callback/')
@@ -41,7 +43,7 @@ def install(app):
 
     @app.get('/auth/session')
     async def session(request: Request):
-        return {'providers':providers, 'authenticated':bool(request.scope.get('session',{}).get('identity'))}
+        return {'providers':providers, 'authenticated':bool(providers and request.scope.get('session',{}).get('identity'))}
 
     @app.get('/auth/login/{provider}')
     async def login(provider: str, request: Request):

@@ -4,7 +4,7 @@
     {
       "type": "debugpy",
       "request": "launch",
-      "name": "RepairFlow · Python server",
+      "name": "Asterline · Python server",
       "program": "${workspaceFolder}/local_server.py",
       "args": [
         "--open"

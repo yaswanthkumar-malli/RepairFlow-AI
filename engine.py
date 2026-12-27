@@ -153,7 +153,26 @@ def ask(prompt,model):
 
 def process(d):
     from languages import process as multilingual
-    return multilingual(d, process_python)
+    result=multilingual(d, process_python)
+    if result.get('patch'):
+        from languages import normalize
+        fn=parse(normalize(result['patch'],d.get('language','python')))
+        visible=d['tests']
+        independent=d.get('hidden') or []
+        # Measure sensitivity only after selection. Never rank using held-out data.
+        from itertools import islice
+        lines=sorted({i for row in score(fn,visible+independent) for i in row['lines']})
+        tested=detected=extra=0
+        for mutant,_ in islice(variants(fn,[(i,0) for i in lines]),24):
+            tested+=1
+            if any(not x['ok'] for x in score(mutant,visible)):
+                detected+=1
+            elif any(not x['ok'] for x in score(mutant,independent)):
+                extra+=1
+        result['decision']='unverified' if not independent else 'passed' if all(x['ok'] for x in result['checks']) else 'rejected'
+        if result['decision']=='passed':
+            result['mutation']=dict(total=tested,visible=detected,additional=extra,survived=tested-detected-extra)
+    return result
 
 def process_python(d):
     fn=parse(d['code'])
