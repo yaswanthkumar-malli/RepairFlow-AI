@@ -461,7 +461,7 @@ let table=element(root,'table',''),head=element(table,'tr','')
  save('asterline-review.txt',lines.join(String.fromCharCode(10)))
  }
  element(root,'button','Export report').onclick=()=>save('report.json',JSON.stringify({input:d,result:r},null,2))
- if(d.language!=='python')element(root,'button','Export test cases').onclick=()=>save('cases.json',JSON.stringify({tests:d.tests,hidden:d.hidden},null,2))
+ if(r.extended||d.language!=='python')element(root,'button','Export test cases').onclick=()=>save('cases.json',JSON.stringify({tests:d.tests,hidden:d.hidden},null,2))
  else element(root,'button','Export pytest tests').onclick=()=>save('test_corrected.py','from corrected import '+d.code.match(/def\s+(\w+)/)[1]+'\n\n'+[...d.tests,...d.hidden].map((a,i)=>'def test_case_'+i+'():\n    assert '+d.code.match(/def\s+(\w+)/)[1]+'('+a.slice(0,-1).join(', ')+') == '+a.at(-1)).join('\n\n').replace(/\btrue\b/g,'True').replace(/\bfalse\b/g,'False')+'\n')
  if(follow)window.scrollTo(0,0)
 }

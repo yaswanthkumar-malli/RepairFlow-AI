@@ -47,6 +47,10 @@ class AlgorithmTests(unittest.TestCase):
         data=dict(code='def f(x): return x.upper()',tests=[['A','a']],hidden=[['B','wrong']])
         self.assertEqual(process(data)['decision'],'rejected')
 
+    def test_json_exports_for_extended_values(self):
+        page=Path('index.html').read_text(encoding='utf8')
+        self.assertIn("if(r.extended||d.language!=='python')element(root,'button','Export test cases')",page)
+
     def test_page_ownership(self):
         class Panels(HTMLParser):
             def __init__(self):
