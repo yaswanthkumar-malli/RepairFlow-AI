@@ -46,7 +46,7 @@ def comparison_report():
 
 @app.post('/{action}')
 async def endpoint(action:str,request:Request):
-    if action not in ('run','github','archive','snapshot','restore'):
+    if action not in ('run','suite','sample','github','archive','snapshot','restore'):
         return JSONResponse({'error':'Unknown action'},404)
     try:
         limit=4000000 if action=='archive' else 65000 if action=='restore' else 50000
@@ -59,6 +59,12 @@ async def endpoint(action:str,request:Request):
         if action in ('snapshot','restore'):
             from snapshots import snapshot
             return snapshot(action,request.session['identity'],data)
+        if action=='sample':
+            from suite import sample
+            return sample()
+        if action=='suite':
+            from suite import replay
+            return await run_in_threadpool(replay,data['entries'])
         if action=='github':
             return await run_in_threadpool(scan,await run_in_threadpool(github,data['repo'],data['ref']))
         if data.get('ai') or data.get('action')=='generate':

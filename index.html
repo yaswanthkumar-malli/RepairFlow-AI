@@ -45,12 +45,12 @@ main{width:100%;min-height:100svh}
 <details id="agents"><summary>Agents and verification steps</summary>
 <p>Choose Browser AI and load Qwen to enable the diagnostic, patch and review agents. They share one local model. Rule search uses deterministic checks only. Independent cases stay outside the prompts.</p><div id="activity" aria-live="polite">Waiting for a run.</div></details>
 <div class="steps"><b>1　Choose code</b><b>2　Run tests</b><b>3　Verify repair</b></div>
-<details id="repository"><summary>Import Python functions from public GitHub or ZIP</summary><p>Paste a public GitHub repository URL or upload a ZIP you can share with this server. Private links require a ZIP. Up to 4 MB, 500 entries and 1 MB of scanned Python source. Browse up to 60 top-level functions. Only entries marked Test can run.</p><input id="repo" placeholder="https://github.com/owner/repository" aria-label="GitHub repository"><input id="ref" placeholder="Default branch" aria-label="Branch or commit" size="14"><button onclick="project()">Load GitHub</button> or <input type="file" accept=".zip" id="zip"><input id="search" placeholder="Search functions by task, file or name" hidden><p id="msg" role="status"></p><div id="inventory"></div><div id="impact"></div><select id="pick" hidden style="max-width:100%"></select></details>
+<details id="repository"><summary>Import Python functions from public GitHub or ZIP</summary><p>Paste a public GitHub repository URL or upload a ZIP you can share with this server. Private links require a ZIP. Up to 4 MB, 500 entries and 1 MB of scanned Python source. Browse up to 60 top-level functions. Only entries marked Test can run.</p><button onclick="project(null,true)">Try multi-file example</button> <input id="repo" placeholder="https://github.com/owner/repository" aria-label="GitHub repository"><input id="ref" placeholder="Default branch" aria-label="Branch or commit" size="14"><button onclick="project()">Load GitHub</button> or <input type="file" accept=".zip" id="zip"><input id="search" placeholder="Search functions by task, file or name" hidden><p id="msg" role="status"></p><div id="inventory"></div><div id="suite"></div><div id="impact"></div><select id="pick" hidden style="max-width:100%"></select></details>
 <section><article><div class="row"><h2>Source function</h2><button onclick="$('file').click()">Import function</button><input type="file" id="file" accept=".py,.java,.js" hidden></div>
 <label for="spec">Expected behavior</label><textarea id="spec" rows="2"></textarea>
 <label for="code">Source code</label><label for="language">Language</label><select id="language"><option value="python">Python</option><option value="java">Java</option><option value="javascript">JavaScript</option></select><p>Java and JavaScript support one named scalar function, braced if/else, comparisons and scalar returns. Rule search and AI candidates are checked in a bounded interpreter. No loops, calls or arithmetic.</p><textarea id="code" spellcheck="false" rows="6"></textarea>
 <label for="mode">Repair method</label><select id="mode"><option value="rules">Rule search · baseline</option><option value="ollama">Ollama · local AI</option></select>
-<small id="aiState"></small><button id="connect">Connect AI</button> <button id="generate" disabled>Draft with AI</button>
+<p id="loader" role="status"></p><small id="aiState"></small><button id="connect">Connect AI</button> <button id="generate" disabled>Draft with AI</button>
 <p id="modelHint"></p><input id="model" value="qwen2.5-coder:1.5b" hidden>
 </article><article><div class="row"><h2>Test cases</h2><button onclick="boundaries()">Draft threshold tests</button></div>
 <label>Visible tests</label><small>Inputs are function arguments. Expected output is the correct answer you supply. For the ticket example, age 18 should cost 120.</small><textarea id="tests"></textarea><small>Separate inputs with commas. Use integers or true / false.</small>
@@ -146,12 +146,20 @@ function initRows(){
  }
 }
 let llm
+let loadingModel=null
 async function infer(prompt,schema){
  if(!navigator.gpu||!await navigator.gpu.requestAdapter())throw Error('Browser AI requires WebGPU. Use a compatible Chrome or Edge device, or choose Rule search.')
  if(!llm){
-  $('status').textContent='Starting the browser model…'
+  if(loadingModel)throw Error('Model is loading. Rule search remains available.')
+  $('loader').textContent='Starting the browser model…'
   const lib=await import('https://esm.run/@mlc-ai/web-llm@0.2.79')
-  llm=await lib.CreateMLCEngine('Qwen2.5-0.5B-Instruct-q4f32_1-MLC',{appConfig:{...lib.prebuiltAppConfig,useIndexedDBCache:true},initProgressCallback:x=>$('status').textContent=x.text})
+  if(loadingModel)throw Error("Loading in progress")
+  const start=Date.now()
+  let progress="Connecting"
+  const timer=setInterval(()=>{$("loader").textContent=progress+" / "+Math.round((Date.now()-start)/1000)+"s. Rule search is available. Reload this tab to cancel loading."},1000)
+  try{loadingModel=lib.CreateMLCEngine('Qwen2.5-0.5B-Instruct-q4f32_1-MLC',{appConfig:{...lib.prebuiltAppConfig,useIndexedDBCache:true},initProgressCallback:x=>progress=x.text})
+  llm=await loadingModel
+  }finally{clearInterval(timer);loadingModel=null;$('loader').textContent='';modeUI()}
  }
  if(!prompt)return
  $('status').textContent='Generating with Qwen on this device…'
@@ -221,7 +229,7 @@ function modeUI(){
  $('aiState').textContent=hosted?'Browser AI · Qwen '+(llm?'connected':'not connected'):'Ollama: '+(localReady?'connected':'not connected')+' · Browser Qwen '+(llm?'connected':'not connected')
  $('generate').disabled=busy||!ready||val('mode')==='rules'
  $('connect').hidden=!!llm&&hosted
- $('connect').disabled=busy
+ $('connect').disabled=busy||!!loadingModel
  $('connect').textContent=!hosted&&!browser?'Check Ollama':'Load Qwen in browser'
  $('modelHint').textContent=val('mode')==='rules'?'Baseline changes one operator at a time using visible tests. Threshold drafting uses a fixed rule.':browser?'GenAI on your device. Requires WebGPU and a one-time model download of several hundred MB.':'Local GenAI uses the Ollama server on your own machine.'
  $('run').disabled=busy
@@ -230,12 +238,15 @@ $('connect').onclick=async()=>{
  try{
  busy=true
  if(hosted||val('mode')==='browser'){
- $('mode').value='browser';modeUI();await infer(null);$('status').textContent='Qwen is ready. Review all AI suggestions.'
+ const selected=val('mode');busy=false;modeUI();$('connect').disabled=true
+ try{await infer(null)}catch(e){$('loader').textContent='Model unavailable. '+e.message;return}
+ $('loader').textContent=selected==='browser'?'Qwen ready. Review all AI suggestions.':'Qwen ready. Select Browser AI under Repair method to use it.'
+ return
  }else{
  localReady=(await post('ollama',{model:val('model')})).ready
  if(localReady)$('mode').value='ollama'
  }
- }catch(e){$('status').textContent='Could not connect. '+e.message+' Use Rule search for the offline baseline.';$('mode').value='rules'}finally{busy=false;modeUI()}
+ }catch(e){$('status').textContent='Could not connect. '+e.message+' Use Rule search for the offline baseline.';$('mode').value='rules'}finally{if(!hosted&&val('mode')==='ollama')busy=false;modeUI()}
 }
 $('mode').onchange=modeUI;modeUI()
 if(!hosted)$('connect').hidden=false
@@ -395,13 +406,38 @@ async function historyList(){let h=$('history');h.replaceChildren();let rows=awa
  for(let x of rows)element(h,'button','#'+x.id+' '+(x.data.input.code.match(/def\s+(\w+)/)?.[1]||'Run')+' · '+x.date).onclick=()=>{load(x.data.input);show(x.data.input,x.data.result)}
  if(rows.length)element(h,'button','Clear history').onclick=async()=>{if(confirm('Delete all saved runs?')){await post('clear');historyList()}}
  element(h,'button','Close').onclick=()=>h.replaceChildren()}
+function showSuite(list){
+ const box=$('suite'),eligible=list.filter(x=>x.assertions?.length>=2).slice(0,8)
+ if(!eligible.length){element(box,'p','No replayable suite found. Use two or more direct assertions per supported function in test_*.py, for example assert price(18) == 120.');return}
+ const panel=element(box,'details','')
+ element(panel,'summary','Review tests across files / '+eligible.length+' functions')
+ element(panel,'p','Matched by unique function name. Check each mapping. The final assertion per function is held back. Independent scalar checks only, without fixtures or integration tests.')
+ const inputs=eligible.map(x=>{
+ const label=element(panel,'label',x.label),check=document.createElement('input')
+ check.type='checkbox';check.checked=true;label.prepend(check)
+ for(const t of x.assertions)element(panel,'div',t.location+' / '+JSON.stringify(t.row.slice(0,-1))+' expected '+t.row.at(-1))
+ return {check,x}
+ })
+ const run=element(panel,'button','Replay selected tests and propose fixes'),result=element(panel,'div','')
+ run.onclick=async()=>{
+ run.disabled=true;result.textContent='Replaying tests...'
+ try{
+ const entries=inputs.filter(i=>i.check.checked).map(({x})=>({label:x.label,code:x.code,rows:x.assertions.map(a=>a.row)}))
+ const report=await post('suite',{entries})
+ result.textContent=report.passed?'Selected checks passed':'Review required. Export blocked.'
+ for(const item of report.results)element(result,'p',item.label+' / '+item.status+' / '+item.cases+' cases / '+item.attempts+' candidates')
+ for(const change of report.changes)element(result,'pre',change.label+'\n'+change.diff)
+ if(report.changes.length)element(result,'button','Download reviewed functions (plain JSON)').onclick=()=>save('asterline-suite.json',JSON.stringify({snapshot:list[0].snapshot,...report},null,2))
+ }catch(e){result.textContent=e.message}finally{run.disabled=false}
+ }
+}
 let importId=0
-async function project(file){
+async function project(file,sample=false){
  const request=++importId
- $('inventory').replaceChildren()
+ $('inventory').replaceChildren();$('suite').replaceChildren()
  $('search').hidden=true;indexProject([]);context=[];activeProject=null;$('impact').replaceChildren();let pick=$('pick');pick.hidden=true;$('msg').textContent='Reading project…'
  try{
- let list=file?await (await fetch('/archive',{method:'POST',headers:{'Content-Type':'application/json'},body:file})).json():await post('github',{repo:val('repo'),ref:val('ref')})
+ let list=sample?await post('sample'):file?await (await fetch('/archive',{method:'POST',headers:{'Content-Type':'application/json'},body:file})).json():await post('github',{repo:val('repo'),ref:val('ref')})
  if(request!==importId)return
  if(list.error)throw Error(list.error)
  const audit=$('inventory'), files=new Set(list.map(x=>x.label.split(' / ')[0]))
@@ -413,9 +449,10 @@ async function project(file){
      $('search').value='';searchProject();pick.value=String(i);pick.onchange()
    }
  }
- indexProject(list);$('search').hidden=false;$('search').value='';searchProject()
- pick.onchange=()=>{if(pick.value!==''){let file=list[pick.value];if(!file.inspectOnly)load({...file,tests:[],hidden:[]});
+ showSuite(list);indexProject(list);$('search').hidden=false;$('search').value='';searchProject()
+ pick.onchange=()=>{if(pick.value!==''){let file=list[pick.value];if(!file.inspectOnly){const rows=(file.assertions||[]).map(t=>t.row);load({...file,tests:rows.length>1?rows.slice(0,-1):rows,hidden:rows.length>1?rows.slice(-1):[]})}
  activeProject=file.inspectOnly?null:file;const panel=$('impact'); panel.replaceChildren()
+ if(file.assertions?.length)element(panel,'p','Loaded '+file.assertions.length+' assertions by name. Review the expected values before testing.')
  element(panel,'b','Archive SHA-256 · '+file.snapshot.slice(0,16))
  if(file.inspectOnly){
   context=[];element(panel,'p',file.limit||'');element(panel,'p','View only · This function is outside the interpreter subset. The editor is unchanged. Showing up to 6,000 characters.')

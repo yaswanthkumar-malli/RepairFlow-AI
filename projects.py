@@ -77,6 +77,7 @@ def scan(raw):
     calls={}
     definitions={}
     pending=[]
+    discovered={}
     snapshot=hashlib.sha256(raw).hexdigest()
     def finish():
         for caller,module,target in pending:
@@ -91,6 +92,9 @@ def scan(raw):
         for item in items:
             item['impact']=resolved_paths(item['label'],reverse)
             item['snapshot']=snapshot
+            tests=discovered.get(item['name'],{})
+            if not item['inspectOnly'] and len(definitions[item['name']])==1 and None not in tests.values():
+                item['assertions']=list(tests.values())[:24]
             item['callers']=reverse.get(item['label'],[])[:12]
         return items
     total=0
@@ -110,6 +114,15 @@ def scan(raw):
                 src=archive.read(f).decode('utf-8-sig')
                 tree=ast.parse(src)
             except (SyntaxError,UnicodeError,RecursionError):continue
+            from suite import assertions
+            if path.name.startswith('test_') or path.name.endswith('_test.py'):
+                for name,row,location in assertions(tree,path):
+                    group=discovered.setdefault(name,{})
+                    key=repr(row[:-1])
+                    if key in group and (group[key] is None or repr(group[key]['row'])!=repr(row)):
+                        group[key]=None
+                    elif len(group)<24:
+                        group[key]=dict(row=row,location=location)
             module='.'.join(path.with_suffix('').parts)
             aliases={}
             for node in tree.body:
