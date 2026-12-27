@@ -217,9 +217,14 @@ def process_python(d):
                 except (SyntaxError,ValueError,KeyError,TypeError):continue
         stream=generate()
     else:stream=variants(fn,ranking)
+    audit=result['regression']=[]
     for candidate,reason in stream:
         result['attempts']+=1
         after=score(candidate,rows)
+        preserved=sum(a['ok'] and b['ok'] for a,b in zip(before,after))
+        baseline=sum(a['ok'] for a in before)
+        audit.append(dict(baseline=baseline,preserved=preserved,broken=baseline-preserved,
+                          fixed=sum(not a['ok'] and b['ok'] for a,b in zip(before,after))))
         if all(r['ok'] for r in after):
             checks=score(candidate,hidden)
             result.update(after=after,checks=checks,reason=reason,patch=ast.unparse(candidate)+'\n')

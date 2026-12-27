@@ -54,17 +54,44 @@ def impact(name,calls):
     return edges
 
 
+def resolved_paths(label,reverse):
+    queue=[(label,[label])]
+    seen={label}
+    result=[]
+    for target,path in queue:
+        if len(path)>4:continue
+        for caller in reverse.get(target,[]):
+            if caller in seen:continue
+            seen.add(caller)
+            chain=[caller,*path]
+            result.append(dict(caller=caller,target=target.split(' / ')[-1],depth=len(path),path=chain))
+            if len(result)==32:return result
+            queue.append((caller,chain))
+    return result
+
+
 def scan(raw):
     if len(raw)>4000000:raise ValueError('Choose an archive under 4 MB.')
     items=[]
     inspect_only=[]
     calls={}
+    definitions={}
+    pending=[]
     snapshot=hashlib.sha256(raw).hexdigest()
     def finish():
+        for caller,module,target in pending:
+            matches=definitions.get(target,[])
+            bare=module.startswith('@')
+            module=module.removeprefix('@')
+            local=[label for mod,label in matches if mod==module or mod.endswith('.'+module)]
+            labels=local or ([matches[0][1]] if bare and len(matches)==1 else [])
+            if len(labels)==1:
+                calls.setdefault(labels[0],set()).add(caller)
+        reverse={key:sorted(values) for key,values in calls.items()}
         for item in items:
-            item['impact']=impact(item['name'],calls)
+            item['impact']=resolved_paths(item['label'],reverse)
             item['snapshot']=snapshot
-            item['callers']=calls.get(item['name'],[])[:12]
+            item['callers']=reverse.get(item['label'],[])[:12]
         return items
     total=0
     with zipfile.ZipFile(io.BytesIO(raw)) as archive:
@@ -83,10 +110,30 @@ def scan(raw):
                 src=archive.read(f).decode('utf-8-sig')
                 tree=ast.parse(src)
             except (SyntaxError,UnicodeError,RecursionError):continue
+            module='.'.join(path.with_suffix('').parts)
+            aliases={}
             for node in tree.body:
-                if isinstance(node,ast.FunctionDef):
-                    for name in {x.func.id for x in ast.walk(node) if isinstance(x,ast.Call) and isinstance(x.func,ast.Name)}:
-                        calls.setdefault(name,[]).append(f'{f.filename} / {node.name}')
+                if isinstance(node,(ast.ImportFrom,ast.Import)):
+                    for alias in node.names:
+                        if isinstance(node,ast.ImportFrom):
+                            aliases[alias.asname or alias.name]=(node.module or '',alias.name)
+                        else:
+                            aliases[alias.asname or alias.name]=(alias.name,None)
+            for node in tree.body:
+                if not isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef)):continue
+                label=f'{f.filename} / {node.name}'
+                definitions.setdefault(node.name,[]).append((module,label))
+                for call in ast.walk(node):
+                    if not isinstance(call,ast.Call):continue
+                    func=call.func
+                    if isinstance(func,ast.Name):
+                        mod,name=aliases.get(func.id,(module,func.id))
+                        if name:
+                            pending.append((label,mod if func.id in aliases else '',name))
+                            if func.id not in aliases:pending[-1]=(label,'@'+module,name)
+                    elif isinstance(func,ast.Attribute) and isinstance(func.value,ast.Name):
+                        mod,name=aliases.get(func.value.id,('',None))
+                        if mod and not name:pending.append((label,mod,func.attr))
             for fn in tree.body:
                 if len(items)>=60 and len(inspect_only)>=60:break
                 if not isinstance(fn,ast.FunctionDef):continue

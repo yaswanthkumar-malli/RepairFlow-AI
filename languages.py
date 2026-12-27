@@ -79,6 +79,7 @@ def process(data, engine):
     result=engine(dict(data,code=normalized,preview=True))
     if data.get('preview'):return result
     if not result['ranking']:return engine(dict(data,code=normalized))
+    audit=result['regression']=[]
     original=data['code']
     choices=['<','<=','>','>=']+(['===','!=='] if language=='javascript' else ['==','!='])
     for token in re.finditer(r'===|!==|<=|>=|==|!=|<|>',original):
@@ -88,6 +89,8 @@ def process(data, engine):
             candidate=normalize(proposal,language)
             result['attempts']+=1
             trial=engine(dict(data,code=normalized,proposal=candidate,browserAI=True))
+            audit.extend(trial.get('regression',[]))
+            trial['regression']=audit
             if trial['patch']:
                 trial.update(patch=proposal,attempts=result['attempts'],reason=f'Changed {token[0]} to {replacement}. Line numbers refer to the normalized function.')
                 return trial

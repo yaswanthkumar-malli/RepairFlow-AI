@@ -38,7 +38,7 @@ main{width:100%;min-height:100svh}
 <aside id="rail" popover><button popovertarget="rail" popovertargetaction="hide">Close menu</button><small>ASTERLINE</small><a href="#studio" class="active">Workspace</a><a href="#repository">Repository</a><a href="#projects">Project files</a><a href="#agents">Agents</a><a href="#research">Benchmarks</a><a href="#evidence">Evidence</a></aside><div id="studio"></div>
 <div class="row"><h2>Verification studio</h2><select id="example" aria-label="Load example"><option>Example · Ticket price</option><option>Example · Cart total</option><option>Example · False fix</option></select></div>
 <details id="research"><summary>Compare verification methods</summary><p>Four synthetic decisions in three languages. Compare visible-only acceptance with independent verification. These use the same interpreter and rule search across languages.</p>
-<button id="benchmark">Run 12 examples</button><div id="metrics" style="overflow:auto" aria-live="polite"></div></details>
+<p>Upstream replay / QuixBugs 4257f44 / Bitcount 0 of 9 to 9 of 9 / GCD 1 of 6 to 6 of 6. Recorded with two task-specific transformations and bounded simulation. Separate from general repair accuracy.</p><button id="benchmark">Run 12 examples</button><div id="metrics" style="overflow:auto" aria-live="polite"></div></details>
 <details id="projects"><summary>Project files</summary>
 <p>Download an encrypted copy of the function, requirement and tests. Reopen it with the same sign-in account. The server processes the file without keeping a copy. Changing the server secret makes old files unreadable. Keep your original source.</p>
 <button id="seal">Download project</button> <button id="reopen">Open project</button><input type="file" id="bundle" accept=".asterline" hidden><p role="status" id="fileStatus"></p></details>
@@ -289,6 +289,7 @@ function show(d,r){$('emptyReport').hidden=true;
  repair.onclick=()=>execute('run')
  }
  let failure=r.before.find(x=>!x.ok);if(failure)element(root,'p','Input '+failure.args.join(', ')+' returned '+failure.actual+' instead of '+failure.expected+'. '+(r.ranking.length?'Check line '+r.ranking[0][0]+' first.':'')); if(r.patch){let cols=element(root,'section','');for(let [name,s] of [['Original',d.code],['Suggested change',r.patch]]){let cell=element(cols,'div','');cell.style.minWidth='0';element(cell,'b',name);element(cell,'pre',s)}
+ if(safe&&r.checks.length&&r.patch&&d.language==='python')element(root,'button','Export source and tests (plain JSON)').onclick=()=>save('review.json',JSON.stringify({code:d.code,tests:d.tests,hidden:d.hidden,proposal:r.patch},null,2))
  if(safe&&r.checks.length)element(root,'button','Approve & download '+extensions[d.language],'primary').onclick=()=>save('corrected'+extensions[d.language],r.patch)}
 let table=element(root,'table',''),head=element(table,'tr','')
  for(let s of ['Input','Expected','Original','Candidate','Set'])element(head,'th',s)
@@ -301,6 +302,11 @@ let table=element(root,'table',''),head=element(table,'tr','')
  element(root,'h2','Regression impact')
  element(root,'p',d.origin.label+' · '+d.origin.impact.length+' potential callers. These paths were not executed.')
  for(const edge of d.origin.impact)element(root,'div','Level '+edge.depth+' · '+edge.caller+' → '+edge.target)
+ }
+ if(r.regression?.length){
+ const log=element(root,'details','')
+ element(log,'summary','Regression replay / '+r.regression.length+' candidates / '+r.regression.filter(x=>x.broken).length+' broke passing tests')
+ r.regression.forEach((x,i)=>element(log,'p','Candidate '+(i+1)+' / '+x.preserved+' of '+x.baseline+' previously passing cases preserved / '+x.fixed+' failures fixed'))
  }
  if(r.preferences?.length){
  element(root,'h2','Experimental patch ranking')
@@ -416,12 +422,12 @@ async function project(file){
   element(panel,'pre',file.code)
  }
  element(panel,'h3',file.name+' · '+file.impact.length+' potential callers')
- element(panel,'p','Static name matches, up to four levels and 32 callers. Select a caller to inspect its path. Aliases can be missed and duplicate names can give false matches.')
+ element(panel,'p','Static calls including import aliases, up to four levels and 32 callers. Select a caller to inspect its path. Dynamic dispatch, shadowing and ambiguous imports can give incomplete results.')
  const path=element(panel,'p','')
  for(const edge of file.impact){
   const row=element(panel,'div','','edge');row.style.marginLeft=(edge.depth-1)*14+'px'
   element(row,'button',edge.caller).onclick=()=>{
-   const chain=[edge.caller];let current=edge
+   const chain=edge.path||[edge.caller];let current=edge.path?null:edge
    while(current){chain.push(current.target);current=file.impact.find(e=>e.depth===current.depth-1&&e.caller.endsWith(' / '+current.target))}
    path.textContent='Retest path: '+chain.join(' → ')
   }
